@@ -1,0 +1,10 @@
+{
+  "name": "simulador-site-gma",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Simulador de site da GMA Soluções Digitais: formulário com prévia em tempo real, envio pelo WhatsApp e link com a prévia. 100% estático.",
+  "scripts": {
+    "dev": "npx --yes serve . -l 4173",
+    "test": "node tests/teste.mjs http://localhost:4173"
+  }
+}

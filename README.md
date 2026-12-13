@@ -1,0 +1,142 @@
+# Simulador de site · GMA Soluções Digitais
+
+Projeto **independente** do site principal. A pessoa preenche um formulário em 7 etapas e vê, ao lado, uma prévia do site do negócio dela mudando em tempo real. No final, ela envia tudo para o WhatsApp do Gabriel, (11) 99382-8372, com um link que abre a prévia exatamente como foi montada.
+
+Tudo roda no navegador: **sem login, sem banco de dados e sem backend**. É um site estático (HTML, CSS e JavaScript puro, sem etapa de build).
+
+---
+
+## Estrutura
+
+```
+simulador-site/
+├── index.html          ← simulador (formulário + prévia)
+├── preview.html        ← página carregada dentro do iframe da prévia
+├── css/
+│   ├── app.css         ← visual do simulador (identidade GMA: #121316 + amarelo)
+│   └── modelos.css     ← visual dos modelos de site (cada nicho com o seu)
+├── js/
+│   ├── nichos.js       ← ★ CONFIGURAÇÃO: nichos, textos, dicas, cores, modelos
+│   ├── modelos.js      ← desenho (HTML) de cada layout de modelo
+│   ├── icones.js       ← ícones SVG
+│   └── app.js          ← lógica: etapas, salvar, link, envio pelo WhatsApp
+├── vendor/lz-string.min.js   ← compacta os dados no link da prévia
+├── img/gma-logo.svg
+├── vercel.json         ← configuração da Vercel
+├── _headers            ← cabeçalhos para o Cloudflare Pages
+└── tests/teste.mjs     ← teste automático (Playwright), computador e celular
+```
+
+---
+
+## Rodar no computador
+
+Precisa só do Node.js instalado (ou de qualquer servidor estático).
+
+```bash
+npm run dev
+```
+
+Abra http://localhost:4173. Sem Node, dá para usar o Python:
+
+```bash
+python3 -m http.server 4173
+```
+
+> Abrir o `index.html` direto com dois cliques (file://) não funciona bem, porque a prévia fica num iframe. Use um dos comandos acima.
+
+### Teste automático (opcional)
+
+Com o servidor rodando, em outro terminal:
+
+```bash
+npm test
+```
+
+O teste preenche tudo no computador e num iPhone simulado, troca nicho e modelo, confere a mensagem do WhatsApp, abre o link da prévia, clica em "Editar" e verifica que não há rolagem horizontal. As capturas de tela ficam em `tests/capturas/`. Precisa do Playwright (`npm i -D playwright` e `npx playwright install chromium`).
+
+---
+
+## Publicar
+
+### Opção A · Vercel (igual ao Gestor)
+
+1. Crie um repositório novo no GitHub (ex.: `simulador-site`) e envie esta pasta:
+   ```bash
+   git remote add origin https://github.com/SEU-USUARIO/simulador-site.git
+   git push -u origin main
+   ```
+2. Na Vercel: **Add New → Project → Import** o repositório.
+3. Framework Preset: **Other**. Build Command: deixe vazio. Output Directory: deixe vazio (raiz).
+4. **Deploy.** O link sai no formato `simulador-site.vercel.app`.
+
+Pela linha de comando também funciona: `npx vercel` (prévia) e `npx vercel --prod` (produção), dentro da pasta.
+
+### Opção B · Cloudflare Pages
+
+1. **Workers & Pages → Create → Pages → Connect to Git** e escolha o repositório.
+2. Framework preset: **None**. Build command: vazio. Build output directory: `/`.
+3. **Save and Deploy.** O link sai no formato `simulador-site.pages.dev`.
+
+### Depois de publicar
+
+- (Opcional) Em `js/nichos.js`, preencha `urlPublica` com o endereço final, por exemplo `"https://simulador-site.vercel.app/"`. Assim o link enviado no WhatsApp sempre usa esse endereço, mesmo que a pessoa abra o simulador por um domínio de teste.
+- No site principal, os botões podem apontar para o simulador (essa parte será feita em outra tarefa).
+
+---
+
+## Links prontos para prospecção
+
+Use parâmetros na URL para abrir o simulador já com algo selecionado:
+
+| Parâmetro | Valores | Exemplo |
+|---|---|---|
+| `nicho` | `salao`, `estetica`, `saude`, `advocacia`, `moveis`, `oficina`, `academia` | `/?nicho=salao` |
+| `modelo` | `institucional`, `direto` | `/?nicho=oficina&modelo=direto` |
+| `cor` | cor em hexadecimal, sem `#` | `/?nicho=estetica&cor=C08497` |
+
+Exemplos:
+
+- Salão: `https://SEU-LINK/?nicho=salao`
+- Clínica de estética: `https://SEU-LINK/?nicho=estetica`
+- Saúde: `https://SEU-LINK/?nicho=saude`
+- Advocacia e contabilidade: `https://SEU-LINK/?nicho=advocacia`
+- Móveis e reformas: `https://SEU-LINK/?nicho=moveis`
+- Oficina: `https://SEU-LINK/?nicho=oficina&modelo=direto`
+- Academia: `https://SEU-LINK/?nicho=academia`
+
+---
+
+## Como funciona
+
+- **Prévia em tempo real:** cada tecla atualiza o estado e a prévia é redesenhada no máximo uma vez por quadro (requestAnimationFrame), então não trava ao digitar. Campos de texto vazios mostram o exemplo do nicho, para a prévia nunca ficar vazia.
+- **Fotos:** em todo lugar onde iria uma foto aparece um bloco vazio com o ícone de imagem e a frase "Suas fotos serão enviadas pelo WhatsApp."
+- **Salvar:** o progresso fica no `localStorage` do aparelho (chave `gma-simulador-v1`). Ao voltar, aparece "Continuar de onde parei".
+- **Link da prévia:** os dados preenchidos são compactados com lz-string no próprio link (`/#d=...`). O que vem depois do `#` não é enviado a nenhum servidor. Ao abrir o link aparece "Prévia enviada por [nome] – [negócio]" e o botão **Editar**, que volta para o formulário com tudo preenchido.
+- **Envio:** o botão "Enviar para o Gabriel" abre `wa.me/5511993828372` com a mensagem no mesmo formato do briefing do site principal, mais o link da prévia. O número fica em `js/nichos.js` (`whatsapp`).
+
+---
+
+## Adicionar um nicho novo
+
+Abra `js/nichos.js`, copie um bloco inteiro de dentro de `nichos: [ ... ]` e troque:
+
+- `id`: curto, sem espaços nem acentos. É o que vai na URL (`?nicho=id`).
+- `nome`, `curto`, `descricao`, `icone` (veja os nomes em `js/icones.js`).
+- `cores`: 6 cores sugeridas. A primeira é a padrão.
+- `acaoPadrao`: `whatsapp`, `agendar`, `orcamento`, `avaliar`, `trabalhos` ou `endereco`.
+- `exemplo`: textos que aparecem na prévia (negócio, título, subtítulo, sobre, 3 serviços, horário, 3 destaques, ícones dos serviços e o rótulo do topo).
+- `dicas`: a dica que aparece embaixo de cada campo.
+- `visual`: um bloco por modelo, com fontes, cores de fundo, cantos (`raio`), peso e caixa do título e `escuro: true/false`. Fontes novas precisam estar na lista `fontes` (nome → parâmetro do Google Fonts).
+
+Pronto: o nicho aparece no formulário, nos links por parâmetro e na mensagem do WhatsApp. Se quiser detalhes visuais exclusivos, adicione regras em `css/modelos.css` com a classe `.n-ID` (veja os exemplos no final do arquivo).
+
+## Adicionar um modelo novo (ex.: o 3º modelo)
+
+1. Em `js/nichos.js`, cadastre o modelo em `modelos` (nome, resumo, "como é", "indicado para", "o que prioriza") e diga qual `layout` ele usa.
+   - Pode reaproveitar um layout existente (`"institucional"` ou `"direto"`) só com outro visual, ou
+   - criar um layout novo: adicione `LAYOUTS.meulayout = function (d) { ... }` em `js/modelos.js` e os estilos com o prefixo `.m-meulayout` em `css/modelos.css`.
+2. Em cada nicho que deve oferecer o modelo, adicione a chave dele dentro de `visual` (ex.: `visual.premium = { ... }`). Nichos sem essa chave continuam mostrando só os modelos que têm.
+3. Opcional: textos de explicação específicos para um nicho podem ser colocados no próprio bloco do visual (`comoE`, `paraQuem`, `prioriza`).
+
+A etapa "Modelo" e o seletor de modelos são montados automaticamente a partir dessa configuração.

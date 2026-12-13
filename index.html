@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Simulador de site · GMA Soluções Digitais</title>
+<meta name="description" content="Veja como ficaria o site do seu negócio. Preencha algumas informações, acompanhe a prévia em tempo real e envie para o Gabriel pelo WhatsApp.">
+<meta name="theme-color" content="#121316">
+<meta property="og:title" content="Veja como ficaria o site do seu negócio">
+<meta property="og:description" content="Monte uma prévia do seu site em poucos minutos e envie pelo WhatsApp. GMA Soluções Digitais.">
+<link rel="icon" href="img/gma-logo.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..800&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<header class="nav">
+  <div class="nav-in">
+    <a class="mark" href="https://site-gabriel-maia.vercel.app/" id="lnkMarca"><i aria-hidden="true"><img src="img/gma-logo.svg" alt="" width="54" height="28"></i><span>GMA Soluções Digitais</span></a>
+    <a class="back" href="https://site-gabriel-maia.vercel.app/" id="lnkVoltar">Voltar ao site</a>
+  </div>
+</header>
+
+<!-- Aviso do link compartilhado -->
+<div class="share-bar" id="shareBar" hidden>
+  <div class="share-in">
+    <p><span class="dot" aria-hidden="true"></span><span id="shareTxt">Prévia enviada</span></p>
+    <button class="btn btn-accent btn-sm" type="button" id="btnEditar"></button>
+  </div>
+</div>
+
+<div class="app" id="app">
+  <!-- ===================== FORMULÁRIO ===================== -->
+  <section class="painel" id="painel" aria-label="Formulário">
+
+    <!-- Tela inicial -->
+    <div class="intro" id="intro">
+      <p class="kick">Simulador de site · grátis</p>
+      <h1>Veja como ficaria o site do <em>seu negócio.</em></h1>
+      <p class="lead">Escolha o seu segmento, coloque o nome, as cores e os seus serviços. A prévia muda na hora, enquanto você preenche. No final, é só enviar para mim pelo WhatsApp.</p>
+      <ul class="intro-pts">
+        <li><span>1</span>Leva uns 3 minutos</li>
+        <li><span>2</span>Sem cadastro e sem compromisso</li>
+        <li><span>3</span>Fica salvo neste aparelho</li>
+      </ul>
+      <div class="intro-acoes">
+        <button class="btn btn-accent btn-lg" type="button" id="btnComecar"></button>
+        <button class="lnk" type="button" id="btnRecomecar" hidden>Começar do zero</button>
+      </div>
+      <p class="saved" id="introSalvo"></p>
+    </div>
+
+    <!-- Assistente em etapas -->
+    <div class="wizard" id="wizard" hidden>
+      <nav class="prog" aria-label="Etapas">
+        <div class="prog-top"><span id="progTxt">Etapa 1 de 7</span><b id="progNome">Nicho</b></div>
+        <ol class="prog-bar" id="progBar"></ol>
+      </nav>
+
+      <form id="f" novalidate autocomplete="on">
+
+        <!-- 1. NICHO -->
+        <fieldset class="etapa" data-step="1">
+          <legend class="et-tit">Qual é o seu segmento?</legend>
+          <p class="et-sub">A prévia já começa com textos de exemplo do seu ramo. Depois você troca pelos seus.</p>
+          <div class="opts" id="listaNichos"></div>
+          <p class="err" id="errNicho">Escolha um segmento para continuar.</p>
+        </fieldset>
+
+        <!-- 2. MODELO -->
+        <fieldset class="etapa" data-step="2">
+          <legend class="et-tit">Escolha o modelo</legend>
+          <p class="et-sub">Os dois têm as mesmas seções. O que muda é o estilo e o foco. Toque para ver na prévia.</p>
+          <div class="modelos" id="listaModelos"></div>
+        </fieldset>
+
+        <!-- 3. IDENTIDADE -->
+        <fieldset class="etapa" data-step="3">
+          <legend class="et-tit">Identidade do negócio</legend>
+          <div class="q" data-sec="topo">
+            <label class="lbl" for="negocio">Nome do negócio <span class="req">*</span></label>
+            <span class="hint" id="dicaNegocio"></span>
+            <input class="field" id="negocio" name="negocio" autocomplete="organization" maxlength="60">
+            <p class="err">Preencha o nome do negócio.</p>
+          </div>
+          <div class="q">
+            <span class="lbl">Cor principal</span>
+            <span class="hint">Usada nos botões e nos detalhes do site. As sugestões combinam com o seu segmento.</span>
+            <div class="cores" id="listaCores"></div>
+          </div>
+        </fieldset>
+
+        <!-- 4. TEXTOS -->
+        <fieldset class="etapa" data-step="4">
+          <legend class="et-tit">Textos do site</legend>
+          <p class="et-sub">Se deixar em branco, a prévia mostra o exemplo. Escreva do seu jeito, como você fala com os clientes.</p>
+          <div class="q" data-sec="topo">
+            <label class="lbl" for="titulo">Título principal</label>
+            <span class="hint" id="dicaTitulo"></span>
+            <input class="field" id="titulo" name="titulo" maxlength="90">
+            <div class="ex"><span class="ex-tx" id="exTitulo"></span><button class="lnk" type="button" data-usar="titulo">Usar o exemplo</button></div>
+          </div>
+          <div class="q" data-sec="topo">
+            <label class="lbl" for="subtitulo">Subtítulo</label>
+            <span class="hint" id="dicaSubtitulo"></span>
+            <textarea class="field curto" id="subtitulo" name="subtitulo" maxlength="200"></textarea>
+            <div class="ex"><span class="ex-tx" id="exSubtitulo"></span><button class="lnk" type="button" data-usar="subtitulo">Usar o exemplo</button></div>
+          </div>
+          <div class="q" data-sec="sobre">
+            <label class="lbl" for="sobre">Sobre o negócio</label>
+            <span class="hint" id="dicaSobre"></span>
+            <textarea class="field" id="sobre" name="sobre" maxlength="700"></textarea>
+            <div class="ex"><span class="ex-tx" id="exSobre"></span><button class="lnk" type="button" data-usar="sobre">Usar o exemplo</button></div>
+          </div>
+        </fieldset>
+
+        <!-- 5. SERVIÇOS -->
+        <fieldset class="etapa" data-step="5">
+          <legend class="et-tit">Seus serviços</legend>
+          <p class="et-sub" id="dicaServicos"></p>
+          <div class="servs" id="listaServicos"></div>
+          <button class="btn btn-line add" type="button" id="btnAddServ"></button>
+        </fieldset>
+
+        <!-- 6. CONTATO -->
+        <fieldset class="etapa" data-step="6">
+          <legend class="et-tit">Contato</legend>
+          <div class="grid2">
+            <div class="q" data-sec="contato">
+              <label class="lbl" for="whats">WhatsApp do negócio</label>
+              <input class="field" id="whats" name="whats" type="tel" inputmode="tel" autocomplete="tel" placeholder="(11) 99999-9999" maxlength="16">
+            </div>
+            <div class="q" data-sec="contato">
+              <label class="lbl" for="insta">Instagram</label>
+              <input class="field" id="insta" name="insta" placeholder="@seunegocio" maxlength="40" autocapitalize="off">
+            </div>
+          </div>
+          <div class="q" data-sec="contato">
+            <label class="lbl" for="endereco">Endereço</label>
+            <input class="field" id="endereco" name="endereco" autocomplete="street-address" placeholder="Ex.: Rua das Flores, 123 – Centro, Carapicuíba/SP" maxlength="120">
+          </div>
+          <div class="q" data-sec="contato">
+            <label class="lbl" for="horario">Horário de funcionamento</label>
+            <input class="field" id="horario" name="horario" maxlength="90">
+          </div>
+          <div class="q" data-sec="topo">
+            <span class="lbl">O que o cliente deve fazer ao entrar no site?<span class="hint">Essa é a ação principal: vira o botão em destaque.</span></span>
+            <div class="chips" id="listaAcoes"></div>
+          </div>
+        </fieldset>
+
+        <!-- 7. FINALIZAR -->
+        <fieldset class="etapa" data-step="7">
+          <legend class="et-tit">Para finalizar</legend>
+          <div class="q">
+            <span class="lbl">Você tem logo e fotos do negócio?</span>
+            <div class="chips" id="listaFotos"></div>
+          </div>
+          <div class="q">
+            <label class="lbl" for="extras">Quer algum recurso a mais no site?<span class="hint">Opcional. Ex.: várias páginas, área de produtos, sistema de agendamento.</span></label>
+            <textarea class="field" id="extras" name="extras" maxlength="500"></textarea>
+          </div>
+          <div class="q">
+            <span class="lbl">Para quando você precisa?</span>
+            <div class="chips" id="listaPrazo"></div>
+          </div>
+          <div class="q">
+            <label class="lbl" for="obs">Quer contar mais alguma coisa?</label>
+            <textarea class="field" id="obs" name="obs" maxlength="600"></textarea>
+          </div>
+          <div class="q" id="qNome">
+            <label class="lbl" for="nome">Seu nome <span class="req">*</span></label>
+            <input class="field" id="nome" name="nome" autocomplete="name" maxlength="60">
+            <p class="err">Preencha o seu nome.</p>
+          </div>
+
+          <p class="bf-note"><b>Sobre o valor:</b> <span id="avisoValor"></span></p>
+
+          <div class="faltam" id="faltam" hidden></div>
+
+          <div class="send">
+            <h2>Tudo certo? Envie para o Gabriel.</h2>
+            <p>O WhatsApp vai abrir com as suas respostas já escritas e um link que abre a prévia exatamente como você montou. É só tocar em enviar.</p>
+            <button class="btn" type="submit" id="btnEnviar"></button>
+            <small>Fotos e logo você pode mandar depois, na própria conversa.</small>
+          </div>
+          <button class="lnk copiar" type="button" id="btnCopiar"></button>
+        </fieldset>
+      </form>
+
+      <div class="passos" id="passos">
+        <button class="btn btn-line" type="button" id="btnVoltar"></button>
+        <button class="btn btn-accent" type="button" id="btnProximo"></button>
+      </div>
+      <p class="saved" id="salvo" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <!-- ===================== PRÉVIA ===================== -->
+  <aside class="previa" id="previa" aria-label="Prévia do site">
+    <div class="previa-top">
+      <button class="btn btn-line btn-sm fechar" type="button" id="btnFecharPrevia"></button>
+      <p class="previa-tit">Prévia do seu site</p>
+      <div class="seg" role="group" aria-label="Ver como">
+        <button type="button" data-disp="celular" aria-pressed="false"></button>
+        <button type="button" data-disp="computador" aria-pressed="true"></button>
+      </div>
+    </div>
+    <div class="palco" id="palco">
+      <div class="moldura" id="moldura">
+        <div class="barra"><i></i><i></i><i></i><span id="urlFake">www.seunegocio.com.br</span></div>
+        <iframe id="frame" src="preview.html" title="Prévia do site"></iframe>
+      </div>
+    </div>
+    <p class="previa-nota">Prévia ilustrativa. O site final é feito sob medida, com as suas fotos e a sua logo.</p>
+  </aside>
+</div>
+
+<button class="ver-site" type="button" id="btnVerSite"></button>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="vendor/lz-string.min.js"></script>
+<script src="js/nichos.js"></script>
+<script src="js/icones.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

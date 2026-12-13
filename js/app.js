@@ -1,0 +1,600 @@
+/* =====================================================================
+   SIMULADOR DE SITE · lógica
+   Tudo roda no navegador: sem login, sem banco e sem backend.
+   O conteúdo (nichos, textos, modelos) fica em js/nichos.js.
+   ===================================================================== */
+(function () {
+  'use strict';
+
+  var CFG = window.SIM_CONFIG;
+  var NICHOS = CFG.nichos;
+  var TOTAL = CFG.etapas.length;
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var ic = window.icone;
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function slug(s) {
+    return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/&/g, 'e').replace(/[^a-z0-9]+/g, '').slice(0, 30);
+  }
+  function porId(lista, id) { for (var i = 0; i < lista.length; i++) if (lista[i].id === id) return lista[i]; return null; }
+  function copia(o) { return JSON.parse(JSON.stringify(o)); }
+
+  /* ------------------------------------------------------------------
+     ESTADO
+     ------------------------------------------------------------------ */
+  function estadoVazio() {
+    return {
+      etapa: 0, maxEtapa: 1,
+      nicho: '', modelo: 'institucional',
+      negocio: '', cor: '', corPerso: false,
+      titulo: '', subtitulo: '', sobre: '',
+      servicos: [], servEditados: false,
+      whats: '', insta: '', endereco: '', horario: '', acao: '',
+      fotos: '', extras: '', prazo: '', obs: '', nome: ''
+    };
+  }
+  var S = estadoVazio();
+  var nichoVitrine = NICHOS[0].id;   /* nicho mostrado antes de a pessoa escolher */
+  var modoShare = false;
+  var dadosShare = null;
+
+  function nichoAtual() { return porId(NICHOS, S.nicho) || porId(NICHOS, nichoVitrine) || NICHOS[0]; }
+  function modelosDoNicho(n) { return Object.keys(n.visual).filter(function (k) { return CFG.modelos[k]; }); }
+  function modeloAtual(n) { n = n || nichoAtual(); var l = modelosDoNicho(n); return l.indexOf(S.modelo) > -1 ? S.modelo : l[0]; }
+  function acaoAtual(n) { n = n || nichoAtual(); return porId(CFG.acoes, S.acao) || porId(CFG.acoes, n.acaoPadrao) || CFG.acoes[0]; }
+  function corAtual(n) { n = n || nichoAtual(); return /^#[0-9a-f]{6}$/i.test(S.cor) ? S.cor : n.cores[0]; }
+
+  /* ------------------------------------------------------------------
+     SALVAR NO APARELHO
+     ------------------------------------------------------------------ */
+  var tSalvar;
+  function salvar() {
+    if (modoShare) return;
+    clearTimeout(tSalvar);
+    tSalvar = setTimeout(function () {
+      try {
+        localStorage.setItem(CFG.chaveRascunho, JSON.stringify(S));
+        $('#salvo').textContent = 'Salvo automaticamente neste aparelho.';
+      } catch (e) { /* modo privado: segue sem salvar */ }
+    }, 350);
+  }
+  function carregarRascunho() {
+    try {
+      var d = JSON.parse(localStorage.getItem(CFG.chaveRascunho) || 'null');
+      if (d && typeof d === 'object') { S = Object.assign(estadoVazio(), d); return true; }
+    } catch (e) {}
+    return false;
+  }
+
+  /* ------------------------------------------------------------------
+     LINK DA PRÉVIA (dados compactados na própria URL, com lz-string)
+     ------------------------------------------------------------------ */
+  var CURTO = { nicho: 'n', modelo: 'm', negocio: 'g', cor: 'c', titulo: 't', subtitulo: 's', sobre: 'b', whats: 'w', insta: 'i', endereco: 'e', horario: 'h', acao: 'a', fotos: 'f', extras: 'x', prazo: 'p', obs: 'o', nome: 'u' };
+  function codificar(st) {
+    var o = { v: 1 };
+    Object.keys(CURTO).forEach(function (k) { if (st[k]) o[CURTO[k]] = st[k]; });
+    var nc = porId(NICHOS, st.nicho);
+    if (!st.corPerso && nc && st.cor === nc.cores[0]) delete o.c;
+    var sv = st.servicos.filter(function (s) { return s.nome || s.desc || s.preco; })
+      .map(function (s) { var a = [s.nome || '', s.desc || '', s.preco || '']; while (a.length > 1 && !a[a.length - 1]) a.pop(); return a; });
+    if (sv.length) o.v2 = sv;
+    return LZString.compressToEncodedURIComponent(JSON.stringify(o));
+  }
+  function decodificar(txt) {
+    var json = LZString.decompressFromEncodedURIComponent(txt);
+    if (!json) return null;
+    var o = JSON.parse(json), st = estadoVazio();
+    Object.keys(CURTO).forEach(function (k) { if (typeof o[CURTO[k]] === 'string') st[k] = o[CURTO[k]].slice(0, 800); });
+    if (!porId(NICHOS, st.nicho)) st.nicho = NICHOS[0].id;
+    st.servicos = (o.v2 || []).slice(0, CFG.maxServicos).map(function (a) { return { nome: String(a[0] || ''), desc: String(a[1] || ''), preco: String(a[2] || '') }; });
+    st.servEditados = true;
+    var n = porId(NICHOS, st.nicho);
+    st.corPerso = !!st.cor && n.cores.indexOf(st.cor) < 0;
+    if (!st.servicos.length) st.servicos = copia(n.exemplo.servicos);
+    return st;
+  }
+  function linkPrevia() {
+    var base = CFG.urlPublica || (location.origin + location.pathname);
+    if (base.indexOf('file:') === 0) base = location.href.split('#')[0].split('?')[0];
+    return base.replace(/index\.html$/, '') + '#d=' + codificar(S);
+  }
+
+  /* ------------------------------------------------------------------
+     DADOS PARA A PRÉVIA (campo vazio = exemplo do nicho)
+     ------------------------------------------------------------------ */
+  function dadosPrevia(st) {
+    var salvo = S; if (st) S = st;
+    try {
+      var n = nichoAtual(), ex = n.exemplo, mId = modeloAtual(n), mod = CFG.modelos[mId];
+      var servs = S.servicos.filter(function (s) { return s.nome || s.desc || s.preco; });
+      if (!servs.length) servs = ex.servicos;
+      var negocio = S.negocio.trim() || ex.negocio;
+      var insta = S.insta.trim() ? '@' + S.insta.trim().replace(/^@+/, '') : '@' + (slug(negocio) || 'seunegocio');
+      return {
+        layout: mod.layout, nichoId: n.id, visual: n.visual[mId], cor: corAtual(n),
+        negocio: negocio,
+        titulo: S.titulo.trim() || ex.titulo,
+        subtitulo: S.subtitulo.trim() || ex.subtitulo,
+        sobre: S.sobre.trim() || ex.sobre,
+        servicos: servs.map(function (s) { return { nome: s.nome || 'Novo serviço', desc: s.desc, preco: s.preco }; }),
+        whats: S.whats.trim() || '(11) 99999-9999',
+        insta: insta,
+        endereco: S.endereco.trim() || 'Rua Exemplo, 123 – Centro',
+        horario: S.horario.trim() || ex.horario,
+        acao: acaoAtual(n),
+        destaques: ex.destaques, iconesServicos: ex.iconesServicos, iconeNicho: n.icone, rotuloTopo: ex.rotuloTopo
+      };
+    } finally { S = salvo; }
+  }
+
+  /* ------------------------------------------------------------------
+     PRÉVIA (iframe) · renderização leve: 1 vez por quadro
+     ------------------------------------------------------------------ */
+  var frame = $('#frame'), previaPronta = false, quadro = 0, secPendente = null;
+  window.__previaPronta = function () { previaPronta = true; renderAgora(); };
+  frame.addEventListener('load', function () { if (frame.contentWindow && frame.contentWindow.SIM) window.__previaPronta(); });
+  try { if (frame.contentWindow && frame.contentWindow.SIM) previaPronta = true; } catch (e) {}
+
+  function agendar() {
+    if (quadro) return;
+    quadro = requestAnimationFrame(function () { quadro = 0; renderAgora(); });
+  }
+  function renderAgora() {
+    if (!previaPronta) return;
+    var w = frame.contentWindow;
+    if (!w || !w.SIM) return;
+    var d = modoShare ? dadosPrevia(dadosShare) : dadosPrevia();
+    w.SIM.render(d, CFG.fontes);
+    $('#urlFake').textContent = 'www.' + (slug(d.negocio) || 'seunegocio') + '.com.br';
+    if (secPendente) { w.SIM.irPara(secPendente); secPendente = null; }
+  }
+  function previaIrPara(sec) {
+    if (!sec) return;
+    if (previaPronta && frame.contentWindow.SIM) frame.contentWindow.SIM.irPara(sec);
+    else secPendente = sec;
+  }
+
+  /* Celular x computador, com escala para caber no painel */
+  var disp = window.innerWidth > 900 ? 'computador' : 'celular';
+  var palco = $('#palco'), moldura = $('#moldura');
+  function ajustar() {
+    var W = palco.clientWidth, H = palco.clientHeight;
+    if (!W || !H) return;
+    var pad = W < 520 ? 0 : 24, barra = 34, s, w0, h0;
+    moldura.classList.remove('celular', 'nua');
+    if (disp === 'celular' && W < 520) {
+      /* no próprio celular: a prévia ocupa a tela toda */
+      moldura.classList.add('nua');
+      w0 = W; h0 = H; s = 1; pad = 0;
+      frame.style.width = w0 + 'px'; frame.style.height = h0 + 'px';
+      moldura.style.left = '0px'; moldura.style.top = '0px';
+    } else if (disp === 'celular') {
+      moldura.classList.add('celular');
+      w0 = 390 + 24; h0 = 800 + 24;
+      s = Math.min(1, (W - pad * 2) / w0, (H - pad * 2) / h0);
+      frame.style.width = '390px'; frame.style.height = '800px';
+      moldura.style.left = Math.max(0, (W - w0 * s) / 2) + 'px';
+      moldura.style.top = Math.max(pad, (H - h0 * s) / 2) + 'px';
+    } else {
+      pad = W < 520 ? 10 : pad;
+      w0 = Math.max(1200, W - pad * 2);
+      s = Math.min(1, (W - pad * 2) / w0);
+      var hDisp = (H - pad * 2) / s;
+      frame.style.width = w0 + 'px'; frame.style.height = Math.max(200, hDisp - barra - 2) + 'px';
+      moldura.style.left = Math.max(0, (W - w0 * s) / 2) + 'px';
+      moldura.style.top = pad + 'px';
+    }
+    moldura.style.transform = 'scale(' + s + ')';
+  }
+  function setDisp(d) {
+    disp = d;
+    $$('.seg button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.disp === d)); });
+    ajustar();
+  }
+  if (window.ResizeObserver) new ResizeObserver(ajustar).observe(palco);
+  window.addEventListener('resize', function () {
+    if (window.innerWidth > 900 && document.body.classList.contains('ver-previa')) fecharPrevia(true);
+    ajustar();
+  });
+
+  /* Prévia em tela cheia no celular */
+  function abrirPrevia() {
+    document.body.classList.add('ver-previa');
+    if (window.innerWidth <= 900 && disp !== 'celular') setDisp('celular');
+    try { history.pushState({ previa: 1 }, ''); } catch (e) {}
+    ajustar(); agendar();
+  }
+  function fecharPrevia(semVoltar) {
+    if (!document.body.classList.contains('ver-previa')) return;
+    document.body.classList.remove('ver-previa');
+    if (!semVoltar && history.state && history.state.previa) history.back();
+  }
+  window.addEventListener('popstate', function () { document.body.classList.remove('ver-previa'); });
+
+  /* ------------------------------------------------------------------
+     FORMULÁRIO · partes geradas a partir da configuração
+     ------------------------------------------------------------------ */
+  var form = $('#f');
+
+  function montarNichos() {
+    $('#listaNichos').innerHTML = NICHOS.map(function (n) {
+      return '<div><input type="radio" name="nicho" id="n-' + n.id + '" value="' + n.id + '">' +
+        '<label for="n-' + n.id + '"><span class="o-ic">' + ic(n.icone) + '</span><span><b>' + esc(n.curto) + '</b><small>' + esc(n.descricao) + '</small></span></label></div>';
+    }).join('');
+  }
+  function montarChips(id, nome, lista) {
+    $(id).innerHTML = lista.map(function (o, i) {
+      var v = typeof o === 'string' ? o : o.id, r = typeof o === 'string' ? o : o.rotulo;
+      var icn = typeof o === 'string' ? '' : ic(o.icone);
+      return '<input type="radio" name="' + nome + '" id="' + nome + i + '" value="' + esc(v) + '"><label for="' + nome + i + '">' + icn + esc(r) + '</label>';
+    }).join('');
+  }
+  function montarModelos() {
+    var n = nichoAtual();
+    $('#listaModelos').innerHTML = modelosDoNicho(n).map(function (k) {
+      var m = CFG.modelos[k], v = n.visual[k] || {};
+      var thumb = m.layout === 'direto'
+        ? '<span class="m-thumb dir" aria-hidden="true"><i class="t-nav"></i><i></i><i></i><i></i><i></i></span>'
+        : '<span class="m-thumb inst" aria-hidden="true"><i class="t-nav"></i><span class="t-row"><span class="t-col"><i></i><i></i><i></i></span><i class="t-img"></i></span></span>';
+      return '<div><input type="radio" name="modelo" id="m-' + k + '" value="' + k + '">' +
+        '<label for="m-' + k + '"><span class="m-head">' + thumb + '<span><b>Modelo ' + esc(m.nome) + ' <span class="m-sel">Selecionado</span></b><small>' + esc(m.resumo) + '</small></span></span>' +
+        '<dl class="m-info"><div><dt>Como é</dt><dd>' + esc(v.comoE || m.comoE) + '</dd></div>' +
+        '<div><dt>Indicado para</dt><dd>' + esc(v.paraQuem || m.paraQuem) + '</dd></div>' +
+        '<div><dt>O que prioriza</dt><dd>' + esc(v.prioriza || m.prioriza) + '</dd></div></dl></label></div>';
+    }).join('');
+  }
+  function montarCores() {
+    var n = nichoAtual(), cor = corAtual(n);
+    var h = n.cores.map(function (c, i) {
+      var claro = (function (x) { var v = parseInt(x.slice(1), 16); return (0.299 * (v >> 16) + 0.587 * ((v >> 8) & 255) + 0.114 * (v & 255)) > 160; })(c);
+      return '<input type="radio" name="cor" id="c' + i + '" value="' + c + '"><label for="c' + i + '" style="background:' + c + ';color:' + (claro ? '#111' : '#fff') + '" title="' + c + '"><span class="sr" hidden>Cor ' + c + '</span>' + ic('check') + '</label>';
+    }).join('');
+    h += '<label class="cor-perso" id="corPersoBox"><input type="color" id="corPerso" value="' + cor + '" aria-label="Escolher outra cor"><span>Personalizada</span><code id="corHex"></code></label>';
+    $('#listaCores').innerHTML = h;
+    marcarCor();
+  }
+  function marcarCor() {
+    var n = nichoAtual(), cor = corAtual(n);
+    $$('#listaCores input[name=cor]').forEach(function (r) { r.checked = !S.corPerso && r.value.toLowerCase() === cor.toLowerCase(); });
+    var perso = S.corPerso || n.cores.indexOf(cor) < 0;
+    $('#corPersoBox').classList.toggle('on', perso);
+    $('#corHex').textContent = perso ? cor.toUpperCase() : '';
+    if (perso) $('#corPerso').value = cor;
+  }
+  function montarDicas() {
+    var n = nichoAtual(), ex = n.exemplo, d = n.dicas;
+    $('#dicaNegocio').textContent = d.negocio;
+    $('#negocio').placeholder = 'Ex.: ' + ex.negocio;
+    $('#dicaTitulo').textContent = d.titulo;
+    $('#dicaSubtitulo').textContent = d.subtitulo;
+    $('#dicaSobre').textContent = d.sobre;
+    $('#exTitulo').textContent = 'Ex.: ' + ex.titulo;
+    $('#exSubtitulo').textContent = 'Ex.: ' + ex.subtitulo;
+    $('#exSobre').textContent = 'Ex.: ' + ex.sobre;
+    $('#titulo').placeholder = 'Escreva o seu título';
+    $('#subtitulo').placeholder = 'Escreva o seu subtítulo';
+    $('#sobre').placeholder = 'Conte sobre o seu negócio';
+    $('#horario').placeholder = 'Ex.: ' + ex.horario;
+    $('#dicaServicos').textContent = d.servicos + ' Já deixamos 3 exemplos do seu segmento: edite, apague ou adicione.';
+  }
+  function montarServicos() {
+    var so1 = S.servicos.length <= 1;
+    $('#listaServicos').innerHTML = S.servicos.map(function (s, i) {
+      return '<div class="serv" data-i="' + i + '">' +
+        '<div class="serv-top"><b>Serviço ' + (i + 1) + '</b>' + (so1 ? '' : '<button class="rm" type="button" data-rm="' + i + '">' + ic('trash') + 'Remover</button>') + '</div>' +
+        '<input class="field" data-k="nome" maxlength="60" placeholder="Nome do serviço" aria-label="Nome do serviço ' + (i + 1) + '" value="' + esc(s.nome) + '">' +
+        '<div class="serv-row"><textarea class="field" data-k="desc" maxlength="160" placeholder="Descrição curta" aria-label="Descrição do serviço ' + (i + 1) + '">' + esc(s.desc) + '</textarea>' +
+        '<input class="field" data-k="preco" maxlength="40" placeholder="Preço (opcional)" aria-label="Preço do serviço ' + (i + 1) + '" value="' + esc(s.preco) + '"></div>' +
+      '</div>';
+    }).join('');
+    var b = $('#btnAddServ');
+    b.disabled = S.servicos.length >= CFG.maxServicos;
+    b.innerHTML = ic('plus') + (b.disabled ? 'Limite de ' + CFG.maxServicos + ' serviços' : 'Adicionar serviço');
+  }
+  function marcarRadios() {
+    var n = nichoAtual();
+    $$('input[name=nicho]').forEach(function (r) { r.checked = r.value === S.nicho; });
+    $$('input[name=modelo]').forEach(function (r) { r.checked = r.value === modeloAtual(n); });
+    $$('input[name=acao]').forEach(function (r) { r.checked = r.value === acaoAtual(n).id; });
+    $$('input[name=fotos]').forEach(function (r) { r.checked = r.value === S.fotos; });
+    $$('input[name=prazo]').forEach(function (r) { r.checked = r.value === S.prazo; });
+  }
+  var CAMPOS = ['negocio', 'titulo', 'subtitulo', 'sobre', 'whats', 'insta', 'endereco', 'horario', 'extras', 'obs', 'nome'];
+  function preencher() {
+    CAMPOS.forEach(function (k) { var el = document.getElementById(k); if (el) el.value = S[k] || ''; });
+    montarModelos(); montarCores(); montarDicas(); montarServicos(); marcarRadios();
+  }
+
+  /* Troca de nicho: textos de exemplo, cor e serviços do novo segmento */
+  function setNicho(id, perguntar) {
+    var novo = porId(NICHOS, id);
+    if (!novo || S.nicho === id) return;
+    var antigo = porId(NICHOS, S.nicho);
+    if (!S.corPerso && (!S.cor || !antigo || antigo.cores.indexOf(S.cor) > -1)) S.cor = novo.cores[0];
+    if (antigo && S.acao === antigo.acaoPadrao) S.acao = '';
+    var trocar = !S.servEditados || !S.servicos.length;
+    if (!trocar && perguntar) trocar = window.confirm('Quer trocar também os serviços pelos exemplos de "' + novo.curto + '"?\n\nOK = trocar · Cancelar = manter os que você escreveu');
+    if (trocar) { S.servicos = copia(novo.exemplo.servicos); S.servEditados = false; }
+    S.nicho = id;
+    if (modelosDoNicho(novo).indexOf(S.modelo) < 0) S.modelo = modelosDoNicho(novo)[0];
+    montarModelos(); montarCores(); montarDicas(); montarServicos(); marcarRadios();
+    $('#errNicho').classList.remove('on');
+  }
+
+  /* ------------------------------------------------------------------
+     ETAPAS
+     ------------------------------------------------------------------ */
+  var SECAO_DA_ETAPA = { 1: 'topo', 2: 'topo', 3: 'topo', 4: 'topo', 5: 'servicos', 6: 'contato' };
+  function montarProgresso() {
+    $('#progBar').innerHTML = CFG.etapas.map(function (nome, i) {
+      return '<li><button type="button" data-ir="' + (i + 1) + '" aria-label="Etapa ' + (i + 1) + ': ' + esc(nome) + '"><i></i><span>' + esc(nome) + '</span></button></li>';
+    }).join('');
+  }
+  function atualizarProgresso() {
+    var e = S.etapa;
+    $('#progTxt').textContent = 'Etapa ' + e + ' de ' + TOTAL;
+    $('#progNome').textContent = CFG.etapas[e - 1];
+    $$('#progBar button').forEach(function (b) {
+      var i = +b.dataset.ir;
+      b.classList.toggle('atual', i === e);
+      b.classList.toggle('feito', i < e || i <= S.maxEtapa);
+      b.disabled = i > S.maxEtapa;
+      if (i === e) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+    });
+  }
+  function irPara(e, semRolar) {
+    S.etapa = Math.max(0, Math.min(TOTAL, e));
+    if (S.etapa > S.maxEtapa) S.maxEtapa = S.etapa;
+    var intro = S.etapa === 0;
+    $('#intro').hidden = !intro;
+    $('#wizard').hidden = intro;
+    if (!intro) {
+      $$('.etapa').forEach(function (f) { f.classList.toggle('on', +f.dataset.step === S.etapa); });
+      atualizarProgresso();
+      $('#btnVoltar').innerHTML = ic('back') + 'Voltar';
+      $('#btnProximo').innerHTML = 'Próximo' + ic('arrow');
+      $('#btnProximo').hidden = S.etapa === TOTAL;
+      previaIrPara(SECAO_DA_ETAPA[S.etapa]);
+    }
+    if (!semRolar) window.scrollTo({ top: 0, behavior: 'auto' });
+    salvar();
+  }
+  function validarEtapa(e) {
+    if (e === 1 && !S.nicho) { $('#errNicho').classList.add('on'); return false; }
+    if (e === 3 && !S.negocio.trim()) {
+      var q = $('#negocio').closest('.q'); q.classList.add('bad'); $('#negocio').focus(); return false;
+    }
+    return true;
+  }
+
+  /* ------------------------------------------------------------------
+     ENVIO PELO WHATSAPP
+     ------------------------------------------------------------------ */
+  function linha(rotulo, v) { v = String(v || '').trim(); return v ? '*' + rotulo + ':* ' + v + '\n' : ''; }
+  function mensagem(link) {
+    var n = nichoAtual(), m = CFG.modelos[modeloAtual(n)];
+    var t = 'Olá, Gabriel! Montei a prévia do meu site no simulador:\n\n';
+    t += linha('Nome', S.nome) + linha('Negócio', S.negocio) + linha('Segmento', n.nome) + linha('Modelo', m.nome) + linha('Cor principal', corAtual(n).toUpperCase());
+    var textos = linha('Título', S.titulo) + linha('Subtítulo', S.subtitulo) + linha('Sobre o negócio', S.sobre);
+    t += '\n' + (textos || '*Textos:* usei os textos de exemplo por enquanto\n');
+    var sv = S.servicos.filter(function (s) { return s.nome || s.desc; });
+    if (sv.length) {
+      t += '\n*Serviços:*\n' + sv.map(function (s) {
+        return '• ' + (s.nome || 'Serviço') + (s.desc ? ' – ' + s.desc : '') + (s.preco ? ' (' + s.preco + ')' : '');
+      }).join('\n') + '\n';
+    }
+    t += '\n' + linha('WhatsApp', S.whats) + linha('Instagram', S.insta ? '@' + S.insta.replace(/^@+/, '') : '') + linha('Endereço', S.endereco) + linha('Horário', S.horario) + linha('No site o cliente deve', acaoAtual(n).rotulo);
+    t += '\n' + linha('Logo e fotos', S.fotos) + linha('Recursos a mais', S.extras) + linha('Prazo', S.prazo) + linha('Mais informações', S.obs);
+    t += '\n*Ver a prévia:* ' + link;
+    return t.replace(/\n{3,}/g, '\n\n').trim();
+  }
+  function faltando() {
+    var l = [];
+    if (!S.negocio.trim()) l.push(['Nome do negócio', 3, 'negocio']);
+    if (!S.nome.trim()) l.push(['Seu nome', 7, 'nome']);
+    return l;
+  }
+  function enviar(e) {
+    if (e) e.preventDefault();
+    var f = faltando(), box = $('#faltam');
+    $('#qNome').classList.toggle('bad', !S.nome.trim());
+    if (f.length) {
+      box.hidden = false;
+      box.innerHTML = 'Falta preencher:<ul>' + f.map(function (x) {
+        return '<li><button type="button" data-ir="' + x[1] + '" data-foco="' + x[2] + '">' + x[0] + '</button></li>';
+      }).join('') + '</ul>';
+      box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    box.hidden = true;
+    var url = 'https://wa.me/' + CFG.whatsapp + '?text=' + encodeURIComponent(mensagem(linkPrevia()));
+    var w = window.open(url, '_blank');
+    if (!w) location.href = url;
+  }
+  function copiarLink() {
+    var l = linkPrevia();
+    var ok = function () { toast('Link da prévia copiado.'); };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(l).then(ok, function () { window.prompt('Copie o link da prévia:', l); });
+    else window.prompt('Copie o link da prévia:', l);
+  }
+  var tToast;
+  function toast(t) {
+    var el = $('#toast'); el.textContent = t; el.classList.add('on');
+    clearTimeout(tToast); tToast = setTimeout(function () { el.classList.remove('on'); }, 2400);
+  }
+
+  /* ------------------------------------------------------------------
+     EVENTOS
+     ------------------------------------------------------------------ */
+  function mascaraTel(v) {
+    var d = v.replace(/\D/g, '').slice(0, 11);
+    if (d.length <= 2) return d.length ? '(' + d : '';
+    if (d.length <= 6) return '(' + d.slice(0, 2) + ') ' + d.slice(2);
+    if (d.length <= 10) return '(' + d.slice(0, 2) + ') ' + d.slice(2, 6) + '-' + d.slice(6);
+    return '(' + d.slice(0, 2) + ') ' + d.slice(2, 7) + '-' + d.slice(7);
+  }
+
+  form.addEventListener('input', function (e) {
+    var t = e.target;
+    var q = t.closest('.q'); if (q) q.classList.remove('bad');
+    var serv = t.closest('.serv');
+    if (serv) {
+      var s = S.servicos[+serv.dataset.i];
+      if (s) { s[t.dataset.k] = t.value; S.servEditados = true; }
+    } else if (t.id === 'corPerso') {
+      S.cor = t.value; S.corPerso = true; marcarCor();
+    } else if (t.type === 'radio') {
+      if (t.name === 'nicho') setNicho(t.value, true);
+      else if (t.name === 'modelo') S.modelo = t.value;
+      else if (t.name === 'cor') { S.cor = t.value; S.corPerso = false; marcarCor(); }
+      else if (t.name === 'acao') S.acao = t.value;
+      else S[t.name] = t.value;
+    } else if (CAMPOS.indexOf(t.name) > -1) {
+      if (t.name === 'whats') { var p = t.value; t.value = mascaraTel(p); }
+      S[t.name] = t.value;
+    }
+    if (!$('#faltam').hidden && !faltando().length) $('#faltam').hidden = true;
+    agendar(); salvar();
+  });
+  form.addEventListener('change', function (e) {
+    if (e.target.name === 'insta' && S.insta.trim()) { S.insta = '@' + S.insta.trim().replace(/^@+/, '').replace(/\s+/g, ''); e.target.value = S.insta; agendar(); salvar(); }
+  });
+  form.addEventListener('focusin', function (e) {
+    var q = e.target.closest('[data-sec]');
+    if (q) previaIrPara(q.dataset.sec);
+    else if (e.target.closest('.serv')) previaIrPara('servicos');
+  });
+  form.addEventListener('submit', enviar);
+  form.addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.usar) {
+      var k = b.dataset.usar, el = document.getElementById(k);
+      el.value = S[k] = nichoAtual().exemplo[k]; agendar(); salvar(); el.focus();
+    } else if (b.dataset.rm != null) {
+      S.servicos.splice(+b.dataset.rm, 1); S.servEditados = true; montarServicos(); agendar(); salvar();
+    } else if (b.id === 'btnAddServ') {
+      if (S.servicos.length >= CFG.maxServicos) return;
+      S.servicos.push({ nome: '', desc: '', preco: '' }); S.servEditados = true; montarServicos(); agendar(); salvar();
+      var campos = $$('#listaServicos .serv:last-child .field'); if (campos[0]) campos[0].focus();
+    } else if (b.dataset.ir) {
+      irPara(+b.dataset.ir);
+      var foco = b.dataset.foco && document.getElementById(b.dataset.foco);
+      if (foco) setTimeout(function () { foco.focus(); foco.closest('.q').classList.add('bad'); }, 60);
+    } else if (b.id === 'btnCopiar') copiarLink();
+  });
+
+  $('#progBar').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-ir]'); if (b && !b.disabled) irPara(+b.dataset.ir);
+  });
+  $('#btnProximo').addEventListener('click', function () { if (validarEtapa(S.etapa)) irPara(S.etapa + 1); });
+  $('#btnVoltar').addEventListener('click', function () { irPara(S.etapa - 1); });
+  $('#btnComecar').addEventListener('click', function () { irPara(S.etapa > 0 ? S.etapa : 1); });
+  $('#btnRecomecar').addEventListener('click', function () {
+    if (!window.confirm('Apagar o que você preencheu e começar do zero?')) return;
+    try { localStorage.removeItem(CFG.chaveRascunho); } catch (e) {}
+    S = estadoVazio(); preencher(); aplicarParametros(); irPara(1); agendar();
+  });
+  $('#btnVerSite').addEventListener('click', abrirPrevia);
+  $('#btnFecharPrevia').addEventListener('click', function () { fecharPrevia(); });
+  $$('.seg button').forEach(function (b) { b.addEventListener('click', function () { setDisp(b.dataset.disp); }); });
+  $('#btnEditar').addEventListener('click', sairDoShare);
+  window.addEventListener('hashchange', function () { if (/^#d=/.test(location.hash)) location.reload(); });
+
+  /* ------------------------------------------------------------------
+     LINK COMPARTILHADO (/#d=...)
+     ------------------------------------------------------------------ */
+  function entrarNoShare(st) {
+    modoShare = true; dadosShare = st;
+    document.body.classList.add('modo-share');
+    $('#shareBar').hidden = false;
+    var neg = st.negocio.trim() || porId(NICHOS, st.nicho).exemplo.negocio;
+    $('#shareTxt').innerHTML = st.nome.trim()
+      ? 'Prévia enviada por <b>' + esc(st.nome.trim()) + '</b> – <b>' + esc(neg) + '</b>'
+      : 'Prévia do site de <b>' + esc(neg) + '</b>';
+    document.title = 'Prévia · ' + neg + ' · GMA Soluções Digitais';
+  }
+  function sairDoShare() {
+    S = Object.assign(estadoVazio(), dadosShare);
+    S.maxEtapa = TOTAL;
+    modoShare = false; dadosShare = null;
+    document.body.classList.remove('modo-share');
+    $('#shareBar').hidden = true;
+    document.title = 'Simulador de site · GMA Soluções Digitais';
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+    preencher();
+    irPara(1);
+    setDisp(window.innerWidth > 900 ? 'computador' : 'celular');
+    agendar();
+    toast('Tudo preenchido. É só editar e enviar de novo.');
+  }
+
+  /* Parâmetros de entrada: ?nicho=salao&modelo=direto&cor=B5838D */
+  function aplicarParametros() {
+    var p = new URLSearchParams(location.search);
+    var n = (p.get('nicho') || '').toLowerCase();
+    if (porId(NICHOS, n)) { setNicho(n, false); nichoVitrine = n; }
+    var m = (p.get('modelo') || '').toLowerCase();
+    if (CFG.modelos[m] && modelosDoNicho(nichoAtual()).indexOf(m) > -1) S.modelo = m;
+    var c = (p.get('cor') || '').replace('#', '');
+    if (/^[0-9a-f]{6}$/i.test(c)) { S.cor = '#' + c.toUpperCase(); S.corPerso = nichoAtual().cores.indexOf(S.cor) < 0; }
+    marcarRadios(); marcarCor();
+  }
+
+  /* ------------------------------------------------------------------
+     INÍCIO
+     ------------------------------------------------------------------ */
+  function iniciar() {
+    $('#lnkMarca').href = $('#lnkVoltar').href = CFG.siteGMA;
+    $('#avisoValor').textContent = CFG.avisoValor;
+    $('#btnEnviar').innerHTML = ic('whatsapp') + 'Enviar para o Gabriel';
+    $('#btnCopiar').innerHTML = ic('link') + 'Copiar o link da prévia';
+    $('#btnEditar').innerHTML = ic('pencil') + 'Editar';
+    $('#btnVerSite').innerHTML = ic('eye') + 'Ver meu site';
+    $('#btnFecharPrevia').innerHTML = ic('back') + 'Voltar';
+    var seg = $$('.seg button');
+    seg[0].innerHTML = ic('phone') + 'Celular';
+    seg[1].innerHTML = ic('monitor') + 'Computador';
+
+    montarNichos();
+    montarChips('#listaAcoes', 'acao', CFG.acoes);
+    montarChips('#listaFotos', 'fotos', CFG.opcoesFotos);
+    montarChips('#listaPrazo', 'prazo', CFG.opcoesPrazo);
+    montarProgresso();
+
+    var m = location.hash.match(/^#d=(.+)$/);
+    if (m) {
+      var st = null;
+      try { st = decodificar(m[1]); } catch (e) { st = null; }
+      if (st) {
+        entrarNoShare(st);
+        setDisp(window.innerWidth > 900 ? 'computador' : 'celular');
+        $('#btnComecar').textContent = 'Começar';
+        preencher(); irPara(0, true);
+        agendar();
+        return;
+      }
+      toast('Não foi possível abrir esta prévia. O link pode estar incompleto.');
+    }
+
+    var temRascunho = carregarRascunho();
+    if (S.nicho && !porId(NICHOS, S.nicho)) S.nicho = '';
+    preencher();
+    aplicarParametros();
+    var continuar = temRascunho && S.etapa > 0;
+    $('#btnComecar').innerHTML = (continuar ? 'Continuar de onde parei' : 'Começar') + ic('arrow');
+    $('#btnRecomecar').hidden = !continuar;
+    $('#introSalvo').textContent = continuar ? 'Recuperamos o que você já tinha preenchido neste aparelho.' : '';
+    var etapaSalva = S.etapa;
+    irPara(0, true);
+    S.etapa = etapaSalva;
+    setDisp(disp);
+    agendar();
+  }
+
+  iniciar();
+})();
