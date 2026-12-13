@@ -330,3 +330,4 @@ body.modo-share .previa-tit{display:block}
   .previa-top{gap:6px;padding:8px}
   .seg button{padding:7px 9px;font-size:12.5px;gap:4px}
 }
+.wizard,.etapa,.modelos label{max-width:100%;min-width:0}
