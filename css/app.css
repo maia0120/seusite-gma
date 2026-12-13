@@ -302,3 +302,31 @@ body.modo-share .previa-tit{display:block}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.001ms!important;transition-duration:.001ms!important}
 }
+
+/* Responsividade: nada pode passar da largura da tela no celular */
+.modelos,.grupos,.grupo .opts,.opts,.chips{min-width:0}
+.modelos{grid-template-columns:minmax(0,1fr)}
+.modelos>*,.grupo .opts>*,.opts>*{min-width:0}
+.m-head>span:not(.m-thumb),.m-head>div:not(.m-thumb){min-width:0;flex:1}
+.m-head b{flex-wrap:wrap;row-gap:6px;overflow-wrap:anywhere}
+.m-info,.m-info div,.m-info dd{min-width:0;overflow-wrap:anywhere}
+@media (max-width:420px){
+  .modelos label{padding:16px}
+  .m-head{gap:12px;align-items:flex-start}
+  .m-thumb{width:68px}
+  .m-head b{font-size:19px}
+}
+
+/* Barra da prévia no celular: o seletor Celular/Computador sempre inteiro */
+.previa-top{min-width:0}
+.previa-top .seg{flex:0 1 auto;min-width:0}
+.seg button{white-space:nowrap}
+@media (max-width:420px){
+  .previa-top .fechar .rot{display:none}
+  .previa-top .fechar{padding:9px 11px;gap:0}
+  .previa-top .fechar svg{margin:0}
+}
+@media (max-width:340px){
+  .previa-top{gap:6px;padding:8px}
+  .seg button{padding:7px 9px;font-size:12.5px;gap:4px}
+}

@@ -25,6 +25,7 @@ simulador-site/
 ├── vercel.json         ← configuração da Vercel
 ├── _headers            ← cabeçalhos para o Cloudflare Pages
 └── tests/teste.mjs     ← teste automático (Playwright), computador e celular
+    tests/responsivo.mjs ← procura conteúdo cortado no celular (320, 375 e 414 px)
 ```
 
 ---
@@ -54,6 +55,8 @@ npm test
 ```
 
 O teste preenche tudo no computador e num iPhone simulado, troca nicho e modelo, confere a mensagem do WhatsApp, abre o link da prévia, clica em "Editar" e verifica que não há rolagem horizontal. As capturas de tela ficam em `tests/capturas/`. Precisa do Playwright (`npm i -D playwright` e `npx playwright install chromium`).
+
+`node tests/responsivo.mjs` abre o formulário, a prévia e os 18 nichos nos dois modelos em celulares de 320, 375 e 414 px e aponta qualquer elemento que passe da tela ou fique cortado dentro de um bloco.
 
 ---
 

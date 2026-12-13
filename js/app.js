@@ -602,7 +602,8 @@
     $('#btnCopiar').innerHTML = ic('link') + 'Copiar o link da prévia';
     $('#btnEditar').innerHTML = ic('pencil') + 'Editar';
     $('#btnVerSite').innerHTML = ic('eye') + 'Ver meu site';
-    $('#btnFecharPrevia').innerHTML = ic('back') + 'Voltar';
+    $('#btnFecharPrevia').innerHTML = ic('back') + '<span class="rot">Voltar</span>';
+    $('#btnFecharPrevia').setAttribute('aria-label', 'Voltar ao formulário');
     var seg = $$('.seg button');
     seg[0].innerHTML = ic('phone') + 'Celular';
     seg[1].innerHTML = ic('monitor') + 'Computador';

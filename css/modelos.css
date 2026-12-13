@@ -565,3 +565,10 @@ h1 em,h2 em{font-style:italic;color:var(--c-tx)}
   .m-institucional .numeros.longa b{font-size:clamp(24px,7vw,34px)!important}
   .m-institucional .numeros.muito-longa b{font-size:clamp(20px,6vw,28px)!important}
 }
+/* Direto: preço longo + botão "Pedir" não podem passar da tela em celulares estreitos */
+@media (max-width:760px){
+  .m-direto .item-fim{flex-wrap:wrap;gap:10px;min-width:0}
+  .m-direto .item-fim>*{min-width:0}
+  .m-direto .item-fim>:not(.item-wa){white-space:normal;overflow-wrap:anywhere}
+  .m-direto .item-wa{margin-left:auto}
+}
