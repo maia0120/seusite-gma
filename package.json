@@ -1,5 +1,5 @@
 {
-  "name": "simulador-site-gma",
+  "name": "seusite-gma",
   "version": "1.0.0",
   "private": true,
   "description": "Simulador de site da GMA Soluções Digitais: formulário com prévia em tempo real, envio pelo WhatsApp e link com a prévia. 100% estático.",

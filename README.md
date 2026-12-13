@@ -61,14 +61,14 @@ O teste preenche tudo no computador e num iPhone simulado, troca nicho e modelo,
 
 ### Opção A · Vercel (igual ao Gestor)
 
-1. Crie um repositório novo no GitHub (ex.: `simulador-site`) e envie esta pasta:
+1. Crie um repositório novo no GitHub (ex.: `seusite-gma`) e envie esta pasta:
    ```bash
-   git remote add origin https://github.com/SEU-USUARIO/simulador-site.git
+   git remote add origin https://github.com/maia0120/seusite-gma.git
    git push -u origin main
    ```
 2. Na Vercel: **Add New → Project → Import** o repositório.
 3. Framework Preset: **Other**. Build Command: deixe vazio. Output Directory: deixe vazio (raiz).
-4. **Deploy.** O link sai no formato `simulador-site.vercel.app`.
+4. **Deploy.** O link sai no formato `seusite-gma.vercel.app`.
 
 Pela linha de comando também funciona: `npx vercel` (prévia) e `npx vercel --prod` (produção), dentro da pasta.
 
@@ -76,11 +76,11 @@ Pela linha de comando também funciona: `npx vercel` (prévia) e `npx vercel --p
 
 1. **Workers & Pages → Create → Pages → Connect to Git** e escolha o repositório.
 2. Framework preset: **None**. Build command: vazio. Build output directory: `/`.
-3. **Save and Deploy.** O link sai no formato `simulador-site.pages.dev`.
+3. **Save and Deploy.** O link sai no formato `seusite-gma.pages.dev`.
 
 ### Depois de publicar
 
-- (Opcional) Em `js/nichos.js`, preencha `urlPublica` com o endereço final, por exemplo `"https://simulador-site.vercel.app/"`. Assim o link enviado no WhatsApp sempre usa esse endereço, mesmo que a pessoa abra o simulador por um domínio de teste.
+- (Opcional) Em `js/nichos.js`, preencha `urlPublica` com o endereço final, por exemplo `"https://seusite-gma.vercel.app/"`. Assim o link enviado no WhatsApp sempre usa esse endereço, mesmo que a pessoa abra o simulador por um domínio de teste.
 - No site principal, os botões podem apontar para o simulador (essa parte será feita em outra tarefa).
 
 ---
@@ -97,13 +97,13 @@ Use parâmetros na URL para abrir o simulador já com algo selecionado:
 
 Exemplos:
 
-- Salão: `https://SEU-LINK/?nicho=salao`
-- Clínica de estética: `https://SEU-LINK/?nicho=estetica`
-- Saúde: `https://SEU-LINK/?nicho=saude`
-- Advocacia e contabilidade: `https://SEU-LINK/?nicho=advocacia`
-- Móveis e reformas: `https://SEU-LINK/?nicho=moveis`
-- Oficina: `https://SEU-LINK/?nicho=oficina&modelo=direto`
-- Academia: `https://SEU-LINK/?nicho=academia`
+- Salão: `https://seusite-gma.vercel.app/?nicho=salao`
+- Clínica de estética: `https://seusite-gma.vercel.app/?nicho=estetica`
+- Saúde: `https://seusite-gma.vercel.app/?nicho=saude`
+- Advocacia e contabilidade: `https://seusite-gma.vercel.app/?nicho=advocacia`
+- Móveis e reformas: `https://seusite-gma.vercel.app/?nicho=moveis`
+- Oficina: `https://seusite-gma.vercel.app/?nicho=oficina&modelo=direto`
+- Academia: `https://seusite-gma.vercel.app/?nicho=academia`
 
 ---
 

@@ -23,7 +23,7 @@ window.SIM_CONFIG = {
 
   /* Endereço público do simulador, usado no link da prévia.
      Deixe vazio para usar o endereço em que a página estiver aberta. */
-  urlPublica: "",
+  urlPublica: "https://seusite-gma.vercel.app/",
 
   /* Chave do rascunho salvo no aparelho (localStorage) */
   chaveRascunho: "gma-simulador-v1",
