@@ -112,7 +112,19 @@ async function fluxo(browser, ctxOpts, rotulo, celular) {
     await page.screenshot({ path: OUT + rotulo + '-9-previa-computador.png' });
     await page.click('#btnFecharPrevia');
     await page.waitForTimeout(200);
-    ok(!(await page.isVisible('#previa')), 'botão Voltar fecha a prévia');
+    ok(!(await page.evaluate(() => document.body.classList.contains('ver-previa'))), 'botão Voltar fecha a prévia em tela cheia');
+    const mini = await page.evaluate(() => { const r = document.querySelector('#previa').getBoundingClientRect(); return { l: r.left, t: r.top, w: r.width, r: r.right, vw: innerWidth }; });
+    ok(mini.w > 60 && mini.w < 150 && mini.r <= mini.vw && mini.l > mini.vw / 2 && mini.t < 120, 'site em miniatura no canto superior direito: ' + JSON.stringify(mini));
+    await page.click('#btnMiniAbrir');
+    await page.waitForTimeout(300);
+    ok(await page.evaluate(() => document.body.classList.contains('ver-previa')), 'tocar na miniatura abre o site em tela cheia');
+    await page.click('#btnFecharPrevia');
+    await page.waitForTimeout(200);
+    await page.click('#btnMiniOcultar');
+    ok(!(await page.isVisible('#previa')) && await page.isVisible('#btnMiniMostrar'), 'miniatura pode ser escondida');
+    await page.click('#btnMiniMostrar');
+    await page.waitForTimeout(200);
+    ok(await page.isVisible('#previa'), 'miniatura volta ao tocar em Prévia');
   } else {
     await page.click('.seg [data-disp=celular]');
     await page.waitForTimeout(300);

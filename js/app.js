@@ -238,7 +238,13 @@
     if (!W || !H) return;
     var pad = W < 520 ? 0 : 24, barra = 34, s, w0, h0;
     moldura.classList.remove('celular', 'nua');
-    if (disp === 'celular' && W < 520) {
+    if (emMini()) {
+      /* miniatura no canto: o site de celular inteiro, reduzido */
+      moldura.classList.add('nua');
+      s = W / 390;
+      frame.style.width = '390px'; frame.style.height = Math.ceil(H / s) + 'px';
+      moldura.style.left = '0px'; moldura.style.top = '0px';
+    } else if (disp === 'celular' && W < 520) {
       /* no próprio celular: a prévia ocupa a tela toda */
       moldura.classList.add('nua');
       w0 = W; h0 = H; s = 1; pad = 0;
@@ -272,6 +278,18 @@
     if (window.innerWidth > 900 && document.body.classList.contains('ver-previa')) fecharPrevia(true);
     ajustar();
   });
+
+  /* Miniatura do site no canto superior direito (celular, durante as etapas) */
+  function emMini() {
+    var b = document.body.classList;
+    return window.innerWidth <= 900 && b.contains('em-etapas') && !b.contains('ver-previa') && !b.contains('modo-share') && !b.contains('mini-off');
+  }
+  function setMini(on) {
+    document.body.classList.toggle('mini-off', !on);
+    $('#btnMiniMostrar').hidden = on;
+    try { localStorage.setItem('gma-simulador-mini', on ? '1' : '0'); } catch (e) {}
+    ajustar(); if (on) agendar();
+  }
 
   /* Prévia em tela cheia no celular */
   function abrirPrevia() {
@@ -458,6 +476,7 @@
     S.etapa = Math.max(0, Math.min(TOTAL, e));
     if (S.etapa > S.maxEtapa) S.maxEtapa = S.etapa;
     var intro = S.etapa === 0;
+    document.body.classList.toggle('em-etapas', !intro);
     $('#intro').hidden = !intro;
     $('#wizard').hidden = intro;
     if (!intro) {
@@ -638,6 +657,9 @@
     S = estadoVazio(); preencher(); aplicarParametros(); irPara(1); agendar();
   });
   $('#btnVerSite').addEventListener('click', abrirPrevia);
+  $('#btnMiniAbrir').addEventListener('click', abrirPrevia);
+  $('#btnMiniOcultar').addEventListener('click', function () { setMini(false); });
+  $('#btnMiniMostrar').addEventListener('click', function () { setMini(true); });
   $('#btnEditarTextos').addEventListener('click', function () { setEditarTextos(!editandoTextos); });
   $('#btnEditarSite').addEventListener('click', function () {
     if (window.innerWidth <= 900) abrirPrevia();
@@ -704,6 +726,9 @@
     $('#btnCopiar').innerHTML = ic('link') + 'Copiar o link da prévia';
     $('#btnEditar').innerHTML = ic('pencil') + 'Editar';
     $('#btnVerSite').innerHTML = ic('eye') + 'Ver meu site';
+    $('#btnMiniOcultar').innerHTML = ic('x');
+    $('#btnMiniMostrar').innerHTML = ic('eye') + 'Prévia';
+    try { if (localStorage.getItem('gma-simulador-mini') === '0') setMini(false); } catch (e) {}
     $('#btnEditarSite').innerHTML = ic('pencil') + 'Editar textos no site';
     setEditarTextos(false);
     mostrarDesfazer();
