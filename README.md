@@ -26,6 +26,7 @@ simulador-site/
 ├── _headers            ← cabeçalhos para o Cloudflare Pages
 └── tests/teste.mjs     ← teste automático (Playwright), computador e celular
     tests/responsivo.mjs ← procura conteúdo cortado no celular (320, 375 e 414 px)
+    tests/edicao.mjs     ← testa a edição direta dos textos na prévia
 ```
 
 ---
@@ -152,3 +153,11 @@ Pronto: o nicho aparece no formulário, nos links por parâmetro e na mensagem d
 3. Opcional: textos de explicação específicos para um nicho podem ser colocados no próprio bloco do visual (`comoE`, `paraQuem`, `prioriza`).
 
 A etapa "Modelo" e o seletor de modelos são montados automaticamente a partir dessa configuração.
+
+## Edição direta dos textos
+
+Na prévia há o botão **Editar textos** (e, na etapa Textos, **Editar textos no site**). Com ele ligado, qualquer texto do site pode ser alterado tocando nele: títulos de seções, diferenciais, etapas, números, depoimentos, perguntas, botões, menu e rodapé. As fotos continuam ilustrativas.
+
+- Cada texto dos modelos tem um caminho em `data-ed` (ex.: `pagina.perguntas.2.resposta`, `secoes.faq.titulo`, `fixos.direitos`). Os textos fixos (menu, botões, rótulos, rodapé) têm o padrão em `FIXOS`, no `js/modelos.js`.
+- Nome, título, subtítulo, sobre, serviços e contatos editados no site atualizam os campos do formulário.
+- Os demais ficam em `textos` no rascunho, vão no link da prévia e aparecem listados na mensagem do WhatsApp. Trocar de segmento volta esses textos ao exemplo do novo segmento.

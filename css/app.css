@@ -331,3 +331,20 @@ body.modo-share .previa-tit{display:block}
   .seg button{padding:7px 9px;font-size:12.5px;gap:4px}
 }
 .wizard,.etapa,.modelos label{max-width:100%;min-width:0}
+
+/* Editar textos direto no site */
+.edit-box{margin-top:30px;padding:18px;border:1px dashed var(--line-2);border-radius:16px;background:var(--ink-2);color:var(--soft);font-size:15px;line-height:1.5}
+.edit-box b{color:var(--text);font-weight:650}
+.edit-acoes{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin-top:14px}
+.edit-acoes .btn svg,.btn-edt svg{width:16px;height:16px}
+.btn-edt{flex:none;gap:7px}
+.btn-edt.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.previa-top .previa-tit{margin-right:auto}
+body.modo-share .btn-edt{display:none}
+@media (max-width:560px){
+  .btn-edt{padding:9px 12px;font-size:13.5px}
+}
+@media (max-width:420px){
+  .seg button .rot{display:none}
+  .seg button{padding:8px 11px}
+}

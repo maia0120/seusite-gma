@@ -572,3 +572,11 @@ h1 em,h2 em{font-style:italic;color:var(--c-tx)}
   .m-direto .item-fim>:not(.item-wa){white-space:normal;overflow-wrap:anywhere}
   .m-direto .item-wa{margin-left:auto}
 }
+
+/* Modo "Editar textos": cada texto mostra um contorno e vira campo ao tocar */
+.site.editando [data-ed]{outline:1.5px dashed color-mix(in srgb,currentColor 45%,transparent);outline-offset:3px;border-radius:3px;cursor:text;-webkit-user-select:text;user-select:text;min-width:1ch}
+.site.editando [data-ed]:hover{outline-color:currentColor}
+.site.editando [data-ed]:focus{outline:2px solid var(--c-tx,#2563eb);outline-offset:3px;background:var(--c-08,rgba(37,99,235,.08))}
+.site.editando [data-ed]:empty::before{content:"Toque para escrever";opacity:.5;font-style:italic}
+.site.editando .rv{opacity:1!important;transform:none!important}
+.site.editando .faq-it summary{cursor:default}

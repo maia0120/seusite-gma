@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..800&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=1797146533">
+<link rel="stylesheet" href="css/app.css?v=1797147203">
 </head>
 <body>
 
@@ -126,6 +126,13 @@
             <textarea class="field" id="sobre" name="sobre" maxlength="700"></textarea>
             <div class="ex"><span class="ex-tx" id="exSobre"></span><button class="lnk" type="button" data-usar="sobre">Usar o exemplo</button></div>
           </div>
+          <div class="edit-box">
+            <p><b>Quer mudar qualquer outro texto?</b> Títulos das seções, diferenciais, etapas do atendimento, números, depoimentos, perguntas, botões e rodapé: toque em <b>Editar textos</b> e altere direto no site.</p>
+            <div class="edit-acoes">
+              <button class="btn btn-line btn-sm" type="button" id="btnEditarSite"></button>
+              <button class="lnk" type="button" id="btnDesfazerTextos" hidden>Desfazer as alterações feitas no site</button>
+            </div>
+          </div>
         </fieldset>
 
         <!-- 5. SERVIÇOS -->
@@ -216,6 +223,7 @@
     <div class="previa-top">
       <button class="btn btn-line btn-sm fechar" type="button" id="btnFecharPrevia"></button>
       <p class="previa-tit">Prévia do seu site</p>
+      <button class="btn btn-line btn-sm btn-edt" type="button" id="btnEditarTextos" aria-pressed="false"></button>
       <div class="seg" role="group" aria-label="Ver como">
         <button type="button" data-disp="celular" aria-pressed="false"></button>
         <button type="button" data-disp="computador" aria-pressed="true"></button>
@@ -234,9 +242,9 @@
 <button class="ver-site" type="button" id="btnVerSite"></button>
 <div class="toast" id="toast" role="status"></div>
 
-<script src="vendor/lz-string.min.js?v=1797146533"></script>
-<script src="js/nichos.js?v=1797146533"></script>
-<script src="js/icones.js?v=1797146533"></script>
-<script src="js/app.js?v=1797146533"></script>
+<script src="vendor/lz-string.min.js?v=1797147203"></script>
+<script src="js/nichos.js?v=1797147203"></script>
+<script src="js/icones.js?v=1797147203"></script>
+<script src="js/app.js?v=1797147203"></script>
 </body>
 </html>

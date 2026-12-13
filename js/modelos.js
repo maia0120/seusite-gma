@@ -20,6 +20,19 @@
   }
   function ic(n, c) { return window.icone(n, c); }
 
+  /* Edição direta na prévia: cada texto do site leva data-ed="caminho" e o
+     simulador grava a alteração nesse caminho dos dados (ver app.js). */
+  function E(p) { return ' data-ed="' + p + '"'; }
+  function T(p, txt, tag) { tag = tag || 'span'; return '<' + tag + E(p) + '>' + esc(txt) + '</' + tag + '>'; }
+  var FIXOS = {
+    menuSobre: 'Sobre', menuServicos: 'Serviços', menuProcesso: 'Como funciona', menuDepo: 'Depoimentos', menuContato: 'Contato',
+    conheca: 'Conheça os serviços', saibaMais: 'Saiba mais', sobConsulta: 'Sob consulta', tirarDuvida: 'Tirar uma dúvida',
+    rotHorario: 'Horário', rotWhats: 'WhatsApp', rotInsta: 'Instagram', rotEndereco: 'Endereço',
+    ftMenu: 'Menu', ftContato: 'Contato', ftHorario: 'Horário', direitos: 'Todos os direitos reservados.',
+    waBtn: 'WhatsApp', pedir: 'Pedir', faixaTit: 'Fale com a gente agora', faixaTx: 'Resposta rápida pelo WhatsApp.'
+  };
+  function fixos(d) { var r = {}, f = d.fixos || {}; Object.keys(FIXOS).forEach(function (k) { r[k] = f[k] != null ? f[k] : FIXOS[k]; }); return r; }
+
   /* Foto ilustrativa do nicho (fotos em nichos.js). Se não houver foto
      ou o arquivo não carregar, aparece o bloco vazio com o ícone. As
      fotos fora do topo usam carregamento preguiçoso (loading="lazy"). */
@@ -74,14 +87,15 @@
   }
 
   function infos(d) {
+    var X = fixos(d);
     var l = [
-      ['whatsapp', 'WhatsApp', d.whats],
-      ['instagram', 'Instagram', d.insta],
-      ['pin', 'Endereço', d.endereco],
-      ['clock', 'Horário', d.horario]
+      ['whatsapp', 'rotWhats', 'whats'],
+      ['instagram', 'rotInsta', 'insta'],
+      ['pin', 'rotEndereco', 'endereco'],
+      ['clock', 'rotHorario', 'horario']
     ];
     return l.map(function (i) {
-      return '<li><span class="ii">' + ic(i[0]) + '</span><span><small>' + i[1] + '</small><b>' + esc(i[2]) + '</b></span></li>';
+      return '<li><span class="ii">' + ic(i[0]) + '</span><span>' + T('fixos.' + i[1], X[i[1]], 'small') + T(i[2], d[i[2]], 'b') + '</span></li>';
     }).join('');
   }
 
@@ -105,53 +119,56 @@
     var p = String(nome || '').trim().split(/\s+/);
     return esc(((p[0] || '')[0] || '') + ((p.length > 1 ? p[p.length - 1] : '')[0] || '')).toUpperCase();
   }
-  function cab(eyebrow, titulo, texto, centro) {
-    return '<div class="cab' + (centro ? ' cab-c' : '') + ' rv"><p class="eyebrow">' + esc(eyebrow) + '</p><h2>' + titulo + '</h2>' +
-      (texto ? '<p class="cab-tx">' + esc(texto) + '</p>' : '') + '</div>';
+  function cab(eyebrow, titulo, texto, centro, base, pEyebrow) {
+    return '<div class="cab' + (centro ? ' cab-c' : '') + ' rv"><p class="eyebrow"' + E(pEyebrow || base + '.eyebrow') + '>' + esc(eyebrow) + '</p><h2' + E(base + '.titulo') + '>' + titulo + '</h2>' +
+      (texto ? '<p class="cab-tx"' + E(base + '.texto') + '>' + esc(texto) + '</p>' : '') + '</div>';
   }
 
   LAYOUTS.institucional = function (d) {
     var a = d.acao, pg = d.pagina || {}, ano = new Date().getFullYear(), F = fotosDe(d);
     var sSobre = secao(d, 'sobre'), sServ = secao(d, 'servicos'), sProc = secao(d, 'processo'), sDepo = secao(d, 'depoimentos'),
       sGal = secao(d, 'galeria'), sFaq = secao(d, 'faq'), sCont = secao(d, 'contato');
-    var links = [['sobre', 'Sobre'], ['servicos', 'Serviços'], ['processo', 'Como funciona'], ['depoimentos', 'Depoimentos'], ['contato', 'Contato']];
-    var menu = links.map(function (l) { return '<a href="#' + l[0] + '">' + l[1] + '</a>'; }).join('');
-    var btAcao = function (cls) { return '<a class="bt bt-cor ' + (cls || '') + '" href="' + hrefAcao(a) + '">' + ic(a.icone) + '<span>' + esc(a.botao) + '</span></a>'; };
-    var logo = '<a class="logo" href="#topo"><span class="logo-ic">' + ic(d.iconeNicho) + '</span><span class="logo-tx">' + esc(d.negocio) + '</span></a>';
+    var X = fixos(d);
+    var links = [['sobre', 'menuSobre'], ['servicos', 'menuServicos'], ['processo', 'menuProcesso'], ['depoimentos', 'menuDepo'], ['contato', 'menuContato']];
+    var menu = links.map(function (l) { return '<a href="#' + l[0] + '"' + E('fixos.' + l[1]) + '>' + esc(X[l[1]]) + '</a>'; }).join('');
+    var btAcao = function (cls) { return '<a class="bt bt-cor ' + (cls || '') + '" href="' + hrefAcao(a) + '">' + ic(a.icone) + T('acao.botao', a.botao) + '</a>'; };
+    var logo = '<a class="logo" href="#topo"><span class="logo-ic">' + ic(d.iconeNicho) + '</span><span class="logo-tx"' + E('negocio') + '>' + esc(d.negocio) + '</span></a>';
 
-    var confianca = (pg.indicadores || []).map(function (x) {
-      return '<li><span class="cf-ic">' + ic(x.icone || 'check') + '</span><span><b>' + esc(x.valor) + '</b><small>' + esc(x.rotulo) + '</small></span></li>';
+    var confianca = (pg.indicadores || []).map(function (x, i) {
+      var b = 'pagina.indicadores.' + i;
+      return '<li><span class="cf-ic">' + ic(x.icone || 'check') + '</span><span>' + T(b + '.valor', x.valor, 'b') + T(b + '.rotulo', x.rotulo, 'small') + '</span></li>';
     }).join('');
 
-    var difs = (pg.diferenciais || []).map(function (x) {
-      return '<li><span class="ic-box">' + ic(x.icone) + '</span><div><h3>' + esc(x.titulo) + '</h3><p>' + esc(x.texto) + '</p></div></li>';
+    var difs = (pg.diferenciais || []).map(function (x, i) {
+      var b = 'pagina.diferenciais.' + i;
+      return '<li><span class="ic-box">' + ic(x.icone) + '</span><div>' + T(b + '.titulo', x.titulo, 'h3') + T(b + '.texto', x.texto, 'p') + '</div></li>';
     }).join('');
 
     var servs = d.servicos.map(function (s, i) {
       var icn = d.iconesServicos[i % d.iconesServicos.length];
       return '<article class="card rv" style="--i:' + (i % 3) + '">' +
         '<div class="card-img">' + foto('ph-card', item(F.servicos, i)) + '<span class="card-ic">' + ic(icn) + '</span></div>' +
-        '<div class="card-tx"><h3>' + esc(s.nome || 'Serviço') + '</h3>' +
-        (s.desc ? '<p>' + esc(s.desc) + '</p>' : '') +
-        '<div class="card-fim">' + (s.preco ? '<span class="preco">' + esc(s.preco) + '</span>' : '<span class="preco preco-sob">Sob consulta</span>') +
-        '<a class="card-lk" href="#acao">Saiba mais' + ic('arrow') + '</a></div>' +
+        '<div class="card-tx">' + T('servicos.' + i + '.nome', s.nome || 'Serviço', 'h3') +
+        (s.desc ? T('servicos.' + i + '.desc', s.desc, 'p') : '') +
+        '<div class="card-fim">' + (s.preco ? '<span class="preco"' + E('servicos.' + i + '.preco') + '>' + esc(s.preco) + '</span>' : '<span class="preco preco-sob"' + E('fixos.sobConsulta') + '>' + esc(X.sobConsulta) + '</span>') +
+        '<a class="card-lk" href="#acao">' + T('fixos.saibaMais', X.saibaMais) + ic('arrow') + '</a></div>' +
         '</div></article>';
     }).join('');
 
     var passos = (pg.passos || []).map(function (x, i) {
-      return '<li class="rv" style="--i:' + i + '"><span class="passo-n">' + String(i + 1).padStart(2, '0') + '</span><h3>' + esc(x.titulo) + '</h3><p>' + esc(x.texto) + '</p></li>';
+      return '<li class="rv" style="--i:' + i + '"><span class="passo-n">' + String(i + 1).padStart(2, '0') + '</span>' + T('pagina.passos.' + i + '.titulo', x.titulo, 'h3') + T('pagina.passos.' + i + '.texto', x.texto, 'p') + '</li>';
     }).join('');
 
     var maiorNum = (pg.numeros || []).reduce(function (m, x) { return Math.max(m, String(x.valor || '').length); }, 0);
     var tamNums = maiorNum > 11 ? ' muito-longa' : maiorNum > 7 ? ' longa' : '';
     var nums = (pg.numeros || []).map(function (x, i) {
-      return '<li class="rv" style="--i:' + i + '"><b>' + esc(x.valor) + '</b><span>' + esc(x.rotulo) + '</span></li>';
+      return '<li class="rv" style="--i:' + i + '">' + T('pagina.numeros.' + i + '.valor', x.valor, 'b') + T('pagina.numeros.' + i + '.rotulo', x.rotulo) + '</li>';
     }).join('');
 
     var depo = (pg.depoimentos || []).map(function (x, i) {
       return '<figure class="depo rv" style="--i:' + i + '">' + estrelas(x.nota) +
-        '<blockquote>“' + esc(x.texto) + '”</blockquote>' +
-        '<figcaption><span class="avatar">' + iniciais(x.nome) + '</span><span><b>' + esc(x.nome) + '</b><small>' + esc(x.cidade) + '</small></span></figcaption>' +
+        '<blockquote>“' + T('pagina.depoimentos.' + i + '.texto', x.texto) + '”</blockquote>' +
+        '<figcaption><span class="avatar">' + iniciais(x.nome) + '</span><span>' + T('pagina.depoimentos.' + i + '.nome', x.nome, 'b') + T('pagina.depoimentos.' + i + '.cidade', x.cidade, 'small') + '</span></figcaption>' +
         '<span class="exemplo">Depoimento de exemplo</span></figure>';
     }).join('');
 
@@ -159,7 +176,7 @@
     for (var g = 0; g < 7; g++) gal += foto('ph-g' + g, item(fotosGal, g));
 
     var faq = (pg.perguntas || []).map(function (x, i) {
-      return '<details class="faq-it" data-i="' + i + '"><summary><span>' + esc(x.pergunta) + '</span><i>' + ic('plus') + '</i></summary><div class="faq-r"><p>' + esc(x.resposta) + '</p></div></details>';
+      return '<details class="faq-it" data-i="' + i + '"><summary>' + T('pagina.perguntas.' + i + '.pergunta', x.pergunta) + '<i>' + ic('plus') + '</i></summary><div class="faq-r">' + T('pagina.perguntas.' + i + '.resposta', x.resposta, 'p') + '</div></details>';
     }).join('');
 
     var cham = pg.chamada || { titulo: 'Vamos conversar?', texto: '' };
@@ -176,21 +193,21 @@
       '<div class="pm-fundo" data-fechar></div>' +
       '<aside class="pm" aria-label="Menu">' +
         '<div class="pm-top">' + logo + '<button class="pm-x" type="button" aria-label="Fechar menu" data-fechar>' + ic('x') + '</button></div>' +
-        '<nav class="pm-nav">' + links.map(function (l, i) { return '<a href="#' + l[0] + '"><span>0' + (i + 1) + '</span>' + l[1] + '</a>'; }).join('') + '</nav>' +
+        '<nav class="pm-nav">' + links.map(function (l, i) { return '<a href="#' + l[0] + '"><span>0' + (i + 1) + '</span>' + T('fixos.' + l[1], X[l[1]]) + '</a>'; }).join('') + '</nav>' +
         btAcao('bt-lg pm-cta') +
-        '<ul class="pm-info"><li>' + ic('whatsapp') + esc(d.whats) + '</li><li>' + ic('clock') + esc(d.horario) + '</li></ul>' +
+        '<ul class="pm-info"><li>' + ic('whatsapp') + T('whats', d.whats) + '</li><li>' + ic('clock') + T('horario', d.horario) + '</li></ul>' +
       '</aside>' +
 
       /* HERO */
       '<section class="hero" id="topo"><div class="wrap hero-in">' +
         '<div class="hero-tx rv">' +
-          '<p class="eyebrow"><span class="traco"></span>' + esc(d.rotuloTopo) + '</p>' +
-          '<h1' + classeTam(d.titulo, 12, 15) + '>' + tituloRico(d.titulo, d.visual.tituloItalico) + '</h1>' +
-          '<p class="lead">' + esc(d.subtitulo) + '</p>' +
-          '<div class="ctas">' + btAcao('bt-lg') + '<a class="bt bt-line bt-lg" href="#servicos"><span>Conheça os serviços</span></a></div>' +
+          '<p class="eyebrow"><span class="traco"></span>' + T('rotuloTopo', d.rotuloTopo) + '</p>' +
+          '<h1' + classeTam(d.titulo, 12, 15) + E('titulo') + '>' + tituloRico(d.titulo, d.visual.tituloItalico) + '</h1>' +
+          '<p class="lead"' + E('subtitulo') + '>' + esc(d.subtitulo) + '</p>' +
+          '<div class="ctas">' + btAcao('bt-lg') + '<a class="bt bt-line bt-lg" href="#servicos">' + T('fixos.conheca', X.conheca) + '</a></div>' +
         '</div>' +
         '<div class="hero-img rv" style="--i:1">' + foto('ph-hero', F.hero, true) +
-          '<div class="hero-card"><span class="ic-box">' + ic('clock') + '</span><span><small>Horário</small><b>' + esc(d.horario) + '</b></span></div>' +
+          '<div class="hero-card"><span class="ic-box">' + ic('clock') + '</span><span>' + T('fixos.rotHorario', X.rotHorario, 'small') + T('horario', d.horario, 'b') + '</span></div>' +
         '</div>' +
       '</div>' +
       '<div class="wrap"><ul class="confianca rv" style="--i:2">' + confianca + '</ul></div></section>' +
@@ -198,21 +215,21 @@
       /* SOBRE */
       '<section class="sec sobre" id="sobre"><div class="wrap sobre-in">' +
         '<div class="sobre-imgs rv">' + foto('ph-sobre', F.sobre) + foto('ph-sobre2', item(F.galeria, 0)) + '</div>' +
-        '<div class="sobre-tx">' + cab(d.negocio, esc(sSobre.titulo), '') +
-          '<p class="tx rv">' + esc(d.sobre) + '</p>' +
+        '<div class="sobre-tx">' + cab(d.negocio, esc(sSobre.titulo), '', false, 'secoes.sobre', 'negocio') +
+          '<p class="tx rv"' + E('sobre') + '>' + esc(d.sobre) + '</p>' +
           '<ul class="difs rv">' + difs + '</ul>' +
         '</div>' +
       '</div></section>' +
 
       /* SERVIÇOS */
       '<section class="sec servicos" id="servicos"><div class="wrap">' +
-        cab(sServ.eyebrow, esc(sServ.titulo), sServ.texto, true) +
+        cab(sServ.eyebrow, esc(sServ.titulo), sServ.texto, true, 'secoes.servicos') +
         '<div class="cards">' + servs + '</div>' +
       '</div></section>' +
 
       /* COMO FUNCIONA */
       '<section class="sec processo" id="processo"><div class="wrap">' +
-        cab(sProc.eyebrow, esc(sProc.titulo), sProc.texto, true) +
+        cab(sProc.eyebrow, esc(sProc.titulo), sProc.texto, true, 'secoes.processo') +
         '<ol class="passos">' + passos + '</ol>' +
       '</div></section>' +
 
@@ -221,47 +238,47 @@
 
       /* DEPOIMENTOS */
       '<section class="sec depoimentos" id="depoimentos"><div class="wrap">' +
-        cab(sDepo.eyebrow, esc(sDepo.titulo), sDepo.texto, true) +
+        cab(sDepo.eyebrow, esc(sDepo.titulo), sDepo.texto, true, 'secoes.depoimentos') +
         '<div class="depos">' + depo + '</div>' +
       '</div></section>' +
 
       /* GALERIA */
       '<section class="sec galeria" id="galeria"><div class="wrap">' +
-        cab(sGal.eyebrow, esc(sGal.titulo), sGal.texto, true) +
+        cab(sGal.eyebrow, esc(sGal.titulo), sGal.texto, true, 'secoes.galeria') +
         '<div class="gal rv">' + gal + '</div>' +
       '</div></section>' +
 
       /* PERGUNTAS FREQUENTES */
       '<section class="sec faq" id="faq"><div class="wrap faq-in">' +
-        '<div>' + cab(sFaq.eyebrow, esc(sFaq.titulo), sFaq.texto) +
-          '<a class="bt bt-line rv" href="#acao">' + ic('whatsapp') + '<span>Tirar uma dúvida</span></a></div>' +
+        '<div>' + cab(sFaq.eyebrow, esc(sFaq.titulo), sFaq.texto, false, 'secoes.faq') +
+          '<a class="bt bt-line rv" href="#acao">' + ic('whatsapp') + T('fixos.tirarDuvida', X.tirarDuvida) + '</a></div>' +
         '<div class="faq-lista rv">' + faq + '</div>' +
       '</div></section>' +
 
       /* CHAMADA FINAL */
       '<section class="chamada"><div class="wrap chamada-in rv">' +
-        '<div><h2>' + esc(cham.titulo) + '</h2>' + (cham.texto ? '<p>' + esc(cham.texto) + '</p>' : '') + '</div>' +
-        '<div class="chamada-bts"><a class="bt bt-inv bt-lg" href="' + hrefAcao(a) + '">' + ic(a.icone) + '<span>' + esc(a.botao) + '</span></a></div>' +
+        '<div>' + T('pagina.chamada.titulo', cham.titulo, 'h2') + (cham.texto ? T('pagina.chamada.texto', cham.texto, 'p') : '') + '</div>' +
+        '<div class="chamada-bts"><a class="bt bt-inv bt-lg" href="' + hrefAcao(a) + '">' + ic(a.icone) + T('acao.botao', a.botao) + '</a></div>' +
       '</div></section>' +
 
       /* CONTATO */
       '<section class="sec contato" id="contato"><div class="wrap">' +
-        cab(sCont.eyebrow, esc(sCont.titulo), sCont.texto, false) +
+        cab(sCont.eyebrow, esc(sCont.titulo), sCont.texto, false, 'secoes.contato') +
         '<div class="contato-in">' +
           '<ul class="infos rv">' + infos(d) + '</ul>' +
-          '<div class="mapa rv">' + ic('pin') + '<b>Área reservada para o mapa</b><span>' + esc(d.endereco) + '</span></div>' +
+          '<div class="mapa rv">' + ic('pin') + '<b>Área reservada para o mapa</b>' + T('endereco', d.endereco) + '</div>' +
         '</div>' +
       '</div></section>' +
 
       /* RODAPÉ */
       '<footer class="ft"><div class="wrap">' +
         '<div class="ft-grid">' +
-          '<div class="ft-marca">' + logo + '<p>' + esc(d.subtitulo) + '</p>' + redes + '</div>' +
-          '<div><h4>Menu</h4><nav>' + menu + '</nav></div>' +
-          '<div><h4>Contato</h4><ul><li>' + ic('whatsapp') + esc(d.whats) + '</li><li>' + ic('instagram') + esc(d.insta) + '</li><li>' + ic('pin') + esc(d.endereco) + '</li></ul></div>' +
-          '<div><h4>Horário</h4><ul><li>' + ic('clock') + esc(d.horario) + '</li></ul></div>' +
+          '<div class="ft-marca">' + logo + T('subtitulo', d.subtitulo, 'p') + redes + '</div>' +
+          '<div>' + T('fixos.ftMenu', X.ftMenu, 'h4') + '<nav>' + menu + '</nav></div>' +
+          '<div>' + T('fixos.ftContato', X.ftContato, 'h4') + '<ul><li>' + ic('whatsapp') + T('whats', d.whats) + '</li><li>' + ic('instagram') + T('insta', d.insta) + '</li><li>' + ic('pin') + T('endereco', d.endereco) + '</li></ul></div>' +
+          '<div>' + T('fixos.ftHorario', X.ftHorario, 'h4') + '<ul><li>' + ic('clock') + T('horario', d.horario) + '</li></ul></div>' +
         '</div>' +
-        '<div class="ft-base"><span>© ' + ano + ' – ' + esc(d.negocio) + '. Todos os direitos reservados.</span><span class="registro">' + esc(pg.registro || 'CNPJ 00.000.000/0001-00') + '</span></div>' +
+        '<div class="ft-base"><span>© ' + ano + ' – ' + T('negocio', d.negocio) + '. ' + T('fixos.direitos', X.direitos) + '</span><span class="registro"' + E('pagina.registro') + '>' + esc(pg.registro || 'CNPJ 00.000.000/0001-00') + '</span></div>' +
       '</div></footer>' +
       '<a class="wa-flut" href="#acao" aria-label="WhatsApp">' + ic('whatsapp') + '</a>';
   };
@@ -270,62 +287,62 @@
      MODELO DIRETO · simples, objetivo, WhatsApp em destaque
      ------------------------------------------------------------------- */
   LAYOUTS.direto = function (d) {
-    var a = d.acao, F = fotosDe(d);
+    var a = d.acao, F = fotosDe(d), X = fixos(d);
     var ehWhats = a.id === 'whatsapp';
     var servs = d.servicos.map(function (s, i) {
       var icn = d.iconesServicos[i % d.iconesServicos.length];
       return '<article class="item">' +
         '<span class="item-ic">' + ic(icn) + '</span>' +
-        '<div class="item-tx"><h3>' + esc(s.nome || 'Serviço') + '</h3>' +
-          (s.desc ? '<p>' + esc(s.desc) + '</p>' : '') + '</div>' +
-        '<div class="item-fim">' + (s.preco ? '<b class="preco">' + esc(s.preco) + '</b>' : '') +
-          '<a class="item-wa" href="#acao">' + ic('whatsapp') + 'Pedir</a></div>' +
+        '<div class="item-tx">' + T('servicos.' + i + '.nome', s.nome || 'Serviço', 'h3') +
+          (s.desc ? T('servicos.' + i + '.desc', s.desc, 'p') : '') + '</div>' +
+        '<div class="item-fim">' + (s.preco ? '<b class="preco"' + E('servicos.' + i + '.preco') + '>' + esc(s.preco) + '</b>' : '') +
+          '<a class="item-wa" href="#acao">' + ic('whatsapp') + T('fixos.pedir', X.pedir) + '</a></div>' +
       '</article>';
     }).join('');
     var gal = '';
     for (var g = 0; g < 4; g++) gal += foto('ph-g' + g, item(F.galeria, g));
-    var dest = d.destaques.map(function (t) { return '<li>' + ic('check') + esc(t) + '</li>'; }).join('');
+    var dest = d.destaques.map(function (t, i) { return '<li>' + ic('check') + T('destaques.' + i, t) + '</li>'; }).join('');
 
     return '' +
       '<header class="hd"><div class="wrap hd-in">' +
-        '<a class="logo" href="#topo">' + esc(d.negocio) + '</a>' +
-        '<a class="bt bt-cor bt-sm" href="#acao">' + ic('whatsapp') + 'WhatsApp</a>' +
+        '<a class="logo" href="#topo"' + E('negocio') + '>' + esc(d.negocio) + '</a>' +
+        '<a class="bt bt-cor bt-sm" href="#acao">' + ic('whatsapp') + T('fixos.waBtn', X.waBtn) + '</a>' +
       '</div></header>' +
 
       '<section class="hero" id="topo"><div class="wrap hero-in">' +
         '<div class="hero-tx">' +
-          '<p class="tag">' + ic(d.iconeNicho) + esc(d.rotuloTopo) + '</p>' +
-          '<h1' + classeTam(d.titulo, 12, 15) + '>' + esc(d.titulo) + '</h1>' +
-          '<p class="lead">' + esc(d.subtitulo) + '</p>' +
-          '<div class="ctas"><a class="bt bt-cor bt-xl" href="' + hrefAcao(a) + '">' + ic(a.icone) + esc(a.botao) + '</a>' +
-          (ehWhats ? '' : '<a class="bt bt-line bt-xl" href="#acao">' + ic('whatsapp') + 'WhatsApp</a>') + '</div>' +
-          '<ul class="mini"><li>' + ic('clock') + esc(d.horario) + '</li><li>' + ic('pin') + esc(d.endereco) + '</li></ul>' +
+          '<p class="tag">' + ic(d.iconeNicho) + T('rotuloTopo', d.rotuloTopo) + '</p>' +
+          '<h1' + classeTam(d.titulo, 12, 15) + E('titulo') + '>' + esc(d.titulo) + '</h1>' +
+          '<p class="lead"' + E('subtitulo') + '>' + esc(d.subtitulo) + '</p>' +
+          '<div class="ctas"><a class="bt bt-cor bt-xl" href="' + hrefAcao(a) + '">' + ic(a.icone) + T('acao.botao', a.botao) + '</a>' +
+          (ehWhats ? '' : '<a class="bt bt-line bt-xl" href="#acao">' + ic('whatsapp') + T('fixos.waBtn', X.waBtn) + '</a>') + '</div>' +
+          '<ul class="mini"><li>' + ic('clock') + T('horario', d.horario) + '</li><li>' + ic('pin') + T('endereco', d.endereco) + '</li></ul>' +
         '</div>' +
         '<div class="hero-img">' + foto('ph-hero', F.hero, true) + '</div>' +
       '</div></section>' +
 
       '<section class="sec servicos" id="servicos"><div class="wrap">' +
-        '<h2>' + esc(secao(d, 'servicos').curto) + '</h2>' +
+        T('secoes.servicos.curto', secao(d, 'servicos').curto, 'h2') +
         '<div class="lista">' + servs + '</div>' +
       '</div></section>' +
 
       '<section class="sec sobre" id="sobre"><div class="wrap"><div class="sobre-box">' +
-        '<h2>' + esc(secao(d, 'sobre').titulo) + '</h2><p class="tx">' + esc(d.sobre) + '</p>' +
+        T('secoes.sobre.titulo', secao(d, 'sobre').titulo, 'h2') + '<p class="tx"' + E('sobre') + '>' + esc(d.sobre) + '</p>' +
         '<ul class="dest">' + dest + '</ul>' +
       '</div></div></section>' +
 
       '<section class="sec galeria" id="galeria"><div class="wrap">' +
-        '<h2>' + esc(secao(d, 'galeria').titulo) + '</h2><div class="gal">' + gal + '</div>' +
+        T('secoes.galeria.titulo', secao(d, 'galeria').titulo, 'h2') + '<div class="gal">' + gal + '</div>' +
       '</div></section>' +
 
       '<section class="faixa" id="contato"><div class="wrap faixa-in">' +
-        '<div><h2>Fale com a gente agora</h2><p>Resposta rápida pelo WhatsApp.</p></div>' +
-        '<a class="bt bt-inv bt-xl" href="#acao">' + ic('whatsapp') + esc(d.whats) + '</a>' +
+        '<div>' + T('fixos.faixaTit', X.faixaTit, 'h2') + T('fixos.faixaTx', X.faixaTx, 'p') + '</div>' +
+        '<a class="bt bt-inv bt-xl" href="#acao">' + ic('whatsapp') + T('whats', d.whats) + '</a>' +
       '</div></section>' +
       '<section class="sec contato"><div class="wrap"><ul class="infos">' + infos(d) + '</ul></div></section>' +
 
-      '<footer class="ft"><div class="wrap ft-in"><span class="logo">' + esc(d.negocio) + '</span>' +
-        '<span>© ' + new Date().getFullYear() + ' · Todos os direitos reservados.</span></div></footer>' +
+      '<footer class="ft"><div class="wrap ft-in"><span class="logo"' + E('negocio') + '>' + esc(d.negocio) + '</span>' +
+        '<span>© ' + new Date().getFullYear() + ' · ' + T('fixos.direitos', X.direitos) + '</span></div></footer>' +
       '<a class="wa-flut" href="#acao" aria-label="WhatsApp">' + ic('whatsapp') + '</a>';
   };
 
@@ -427,7 +444,39 @@
   }
   window.addEventListener('scroll', cabecalho, { passive: true });
 
-  var raiz, ultimaAssinatura = '', toastT;
+  var raiz, ultimaAssinatura = '', toastT, editando = false;
+  var modoTexto = (function () { var x = document.createElement('div'); try { x.contentEditable = 'plaintext-only'; } catch (e) {} return x.contentEditable === 'plaintext-only' ? 'plaintext-only' : 'true'; })();
+  function aplicarEdicao() {
+    if (!raiz) return;
+    raiz.classList.toggle('editando', editando);
+    Array.prototype.forEach.call(raiz.querySelectorAll('[data-ed]'), function (el) {
+      if (editando) { el.contentEditable = modoTexto; el.setAttribute('spellcheck', 'true'); }
+      else el.removeAttribute('contenteditable');
+    });
+    if (editando) Array.prototype.forEach.call(raiz.querySelectorAll('details'), function (x) { x.open = true; });
+  }
+  function textoDe(el) { return (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim(); }
+  function enviarEdicao(el, fim) {
+    if (parent && parent !== window && parent.__editarTexto) parent.__editarTexto(el.getAttribute('data-ed'), textoDe(el), fim);
+  }
+  function avisar(msg) {
+    var t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('on');
+    clearTimeout(toastT);
+    toastT = setTimeout(function () { t.classList.remove('on'); }, 2600);
+  }
+  function campoEd(e) { return editando && e.target && e.target.closest ? e.target.closest('[data-ed]') : null; }
+  document.addEventListener('input', function (e) { var el = campoEd(e); if (el) enviarEdicao(el, false); });
+  document.addEventListener('focusout', function (e) { var el = campoEd(e); if (el) enviarEdicao(el, true); });
+  document.addEventListener('keydown', function (e) { var el = campoEd(e); if (el && e.key === 'Enter') { e.preventDefault(); el.blur(); } });
+  document.addEventListener('paste', function (e) {
+    var el = campoEd(e);
+    if (!el || modoTexto === 'plaintext-only') return;
+    e.preventDefault();
+    var tx = ((e.clipboardData || window.clipboardData).getData('text') || '').replace(/\s+/g, ' ');
+    document.execCommand('insertText', false, tx);
+  });
   window.SIM = {
     layouts: LAYOUTS,
     render: function (d, mapaFontes) {
@@ -452,6 +501,13 @@
       }
       prepararRevelar();
       cabecalho();
+      aplicarEdicao();
+    },
+    /* Liga/desliga a edição direta dos textos */
+    editar: function (on) {
+      editando = !!on;
+      aplicarEdicao();
+      if (editando) avisar('Toque em qualquer texto para alterar.');
     },
     irPara: function (id) {
       var el = document.getElementById(id);
@@ -469,6 +525,7 @@
   document.addEventListener('click', function (e) {
     var alvo = e.target.closest && e.target;
     if (!alvo) return;
+    if (editando && alvo.closest('[data-ed]')) { e.preventDefault(); return; }
     if (alvo.closest('.burger')) { abrirMenu(!menuAberto); return; }
     if (alvo.closest('[data-fechar]')) { abrirMenu(false); return; }
     var a = alvo.closest('a');
@@ -477,11 +534,7 @@
     if (menuAberto) abrirMenu(false);
     var h = a.getAttribute('href') || '';
     if (h.charAt(0) === '#' && h.length > 1 && h !== '#acao') { window.SIM.irPara(h.slice(1)); return; }
-    var t = document.getElementById('toast');
-    t.textContent = 'No site pronto, este botão leva o cliente direto para o seu WhatsApp ou agenda.';
-    t.classList.add('on');
-    clearTimeout(toastT);
-    toastT = setTimeout(function () { t.classList.remove('on'); }, 2600);
+    avisar('No site pronto, este botão leva o cliente direto para o seu WhatsApp ou agenda.');
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && menuAberto) abrirMenu(false); });
 })();

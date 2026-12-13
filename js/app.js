@@ -35,7 +35,8 @@
       titulo: '', subtitulo: '', sobre: '',
       servicos: [], servEditados: false,
       whats: '', insta: '', endereco: '', horario: '', acao: '',
-      fotos: '', extras: '', prazo: '', obs: '', nome: ''
+      fotos: '', extras: '', prazo: '', obs: '', nome: '',
+      textos: {}   /* textos alterados direto na prévia: { "caminho": "texto" } */
     };
   }
   var S = estadoVazio();
@@ -66,7 +67,7 @@
   function carregarRascunho() {
     try {
       var d = JSON.parse(localStorage.getItem(CFG.chaveRascunho) || 'null');
-      if (d && typeof d === 'object') { S = Object.assign(estadoVazio(), d); return true; }
+      if (d && typeof d === 'object') { S = Object.assign(estadoVazio(), d); S.textos = limparTextos(S.textos); return true; }
     } catch (e) {}
     return false;
   }
@@ -83,6 +84,7 @@
     var sv = st.servicos.filter(function (s) { return s.nome || s.desc || s.preco; })
       .map(function (s) { var a = [s.nome || '', s.desc || '', s.preco || '']; while (a.length > 1 && !a[a.length - 1]) a.pop(); return a; });
     if (sv.length) o.v2 = sv;
+    if (st.textos && Object.keys(st.textos).length) o.tx = st.textos;
     return LZString.compressToEncodedURIComponent(JSON.stringify(o));
   }
   function decodificar(txt) {
@@ -96,7 +98,17 @@
     var n = porId(NICHOS, st.nicho);
     st.corPerso = !!st.cor && n.cores.indexOf(st.cor) < 0;
     if (!st.servicos.length) st.servicos = copia(n.exemplo.servicos);
+    st.textos = limparTextos(o.tx);
     return st;
+  }
+  /* Só aceita caminhos simples e textos curtos (vêm do link ou do aparelho) */
+  function limparTextos(o) {
+    var r = {};
+    if (!o || typeof o !== 'object') return r;
+    Object.keys(o).slice(0, 300).forEach(function (k) {
+      if (/^(pagina|secoes|fixos|destaques|acao|rotuloTopo)(\.[A-Za-z0-9]+)*$/.test(k) && typeof o[k] === 'string') r[k] = o[k].slice(0, 600);
+    });
+    return r;
   }
   function linkPrevia() {
     var base = CFG.urlPublica || (location.origin + location.pathname);
@@ -117,7 +129,7 @@
       var secoes = {};
       Object.keys(CFG.secoesPadrao || {}).forEach(function (k) { secoes[k] = Object.assign({}, CFG.secoesPadrao[k], (n.secoes || {})[k]); });
       var insta = S.insta.trim() ? '@' + S.insta.trim().replace(/^@+/, '') : '@' + (slug(negocio) || 'seunegocio');
-      return {
+      var d = {
         layout: mod.layout, nichoId: n.id, visual: n.visual[mId], cor: corAtual(n),
         negocio: negocio,
         titulo: S.titulo.trim() || ex.titulo,
@@ -134,7 +146,60 @@
         pagina: n.paginaInstitucional || null,
         secoes: secoes, fotos: n.fotos || null
       };
+      return aplicarTextos(d, S.textos);
     } finally { S = salvo; }
+  }
+
+  /* Textos alterados direto na prévia: grava cada um no seu caminho */
+  function aplicarTextos(d, tx) {
+    var ks = Object.keys(tx || {});
+    if (!ks.length) return d;
+    d.pagina = copia(d.pagina || {}); d.secoes = copia(d.secoes); d.destaques = (d.destaques || []).slice();
+    d.acao = Object.assign({}, d.acao); d.fixos = {};
+    ks.forEach(function (k) {
+      var p = k.split('.'), o = d;
+      for (var i = 0; i < p.length - 1; i++) {
+        if (o[p[i]] == null || typeof o[p[i]] !== 'object') o[p[i]] = /^\d+$/.test(p[i + 1]) ? [] : {};
+        o = o[p[i]];
+      }
+      if (/^\d+$/.test(p[p.length - 1]) && Array.isArray(o) && +p[p.length - 1] >= o.length) return;
+      o[p[p.length - 1]] = tx[k];
+    });
+    return d;
+  }
+  /* Campos que já existem no formulário: a edição na prévia atualiza o campo */
+  var CAMPO_DO_TEXTO = { negocio: 'negocio', titulo: 'titulo', subtitulo: 'subtitulo', sobre: 'sobre', whats: 'whats', insta: 'insta', endereco: 'endereco', horario: 'horario' };
+  window.__editarTexto = function (caminho, valor, fim) {
+    if (modoShare) return;
+    var m;
+    if (CAMPO_DO_TEXTO[caminho]) {
+      var k = CAMPO_DO_TEXTO[caminho];
+      S[k] = k === 'insta' ? valor.replace(/^@+/, '') : valor;
+      var el = document.getElementById(k); if (el) el.value = S[k];
+    } else if (caminho === 'rotuloTopo' && nichoAtual().outro) {
+      S.ramo = valor; $('#ramo').value = valor;
+    } else if ((m = caminho.match(/^servicos\.(\d+)\.(nome|desc|preco)$/))) {
+      var cheios = S.servicos.filter(function (s) { return s.nome || s.desc || s.preco; });
+      if (!cheios.length) { S.servicos = copia(nichoAtual().exemplo.servicos); cheios = S.servicos.slice(); }
+      var alvo = cheios[+m[1]];
+      if (alvo) { alvo[m[2]] = valor; S.servEditados = true; if (fim) montarServicos(); }
+    } else {
+      S.textos[caminho] = valor;
+    }
+    mostrarDesfazer();
+    salvar();
+    if (fim) agendar();
+  };
+  function mostrarDesfazer() { $('#btnDesfazerTextos').hidden = !Object.keys(S.textos || {}).length; }
+  var editandoTextos = false;
+  function setEditarTextos(on) {
+    editandoTextos = on;
+    var b = $('#btnEditarTextos');
+    b.setAttribute('aria-pressed', String(on));
+    b.innerHTML = on ? ic('check') + '<span class="rot">Concluir</span>' : ic('pencil') + '<span class="rot">Editar textos</span>';
+    b.classList.toggle('on', on);
+    var w = frame.contentWindow;
+    if (previaPronta && w && w.SIM && w.SIM.editar) { w.__ed = on; w.SIM.editar(on); }
   }
 
   /* ------------------------------------------------------------------
@@ -155,6 +220,7 @@
     if (!w || !w.SIM) return;
     var d = modoShare ? dadosPrevia(dadosShare) : dadosPrevia();
     w.SIM.render(d, CFG.fontes);
+    if (w.SIM.editar && !modoShare && editandoTextos !== !!w.__ed) { w.__ed = editandoTextos; w.SIM.editar(editandoTextos); }
     $('#urlFake').textContent = 'www.' + (slug(d.negocio) || 'seunegocio') + '.com.br';
     if (secPendente) { w.SIM.irPara(secPendente); secPendente = null; }
   }
@@ -360,6 +426,7 @@
     var trocar = !S.servEditados || !S.servicos.length;
     if (!trocar && perguntar) trocar = window.confirm('Quer trocar também os serviços pelos exemplos de "' + novo.curto + '"?\n\nOK = trocar · Cancelar = manter os que você escreveu');
     if (trocar) { S.servicos = copia(novo.exemplo.servicos); S.servEditados = false; }
+    if (Object.keys(S.textos || {}).length) { S.textos = {}; mostrarDesfazer(); toast('Os textos alterados no site voltaram ao exemplo do novo segmento.'); }
     S.nicho = id;
     if (modelosDoNicho(novo).indexOf(S.modelo) < 0) S.modelo = modelosDoNicho(novo)[0];
     montarModelos(); montarCores(); montarDicas(); montarServicos(); marcarRadios(); atualizarAviso(); mostrarRamo();
@@ -433,9 +500,34 @@
     }
     t += '\n' + linha('WhatsApp', S.whats) + linha('Instagram', S.insta ? '@' + S.insta.replace(/^@+/, '') : '') + linha('Endereço', S.endereco) + linha('Horário', S.horario) + linha('No site o cliente deve', acaoAtual(n).rotulo);
     t += '\n' + linha('Logo e fotos', S.fotos) + linha('Recursos a mais', S.extras) + linha('Prazo', S.prazo) + linha('Mais informações', S.obs);
+    var tx = Object.keys(S.textos || {});
+    if (tx.length) {
+      t += '\n*Outros textos alterados no site (' + tx.length + '):*\n' + tx.slice(0, 20).map(function (k) {
+        var v = S.textos[k] || '(apagado)';
+        return '• ' + rotuloTexto(k) + ': ' + (v.length > 110 ? v.slice(0, 107) + '...' : v);
+      }).join('\n') + (tx.length > 20 ? '\n• e mais ' + (tx.length - 20) + ' (todos estão no link da prévia)' : '') + '\n';
+    }
     t += '\n' + linha('Sobre o valor', 'modelo ' + m.nome + (m.precoBase ? ' a partir de ' + precoTxt(m.precoBase) : '') + '; ' + CFG.avisoEdicaoResumo);
     t += '\n*Ver a prévia:* ' + link;
     return t.replace(/\n{3,}/g, '\n\n').trim();
+  }
+  function rotuloTexto(k) {
+    var p = k.split('.'), n = function (i) { return +p[i] + 1; };
+    var SEC = { sobre: 'Quem somos', servicos: 'Serviços', processo: 'Como funciona', depoimentos: 'Depoimentos', galeria: 'Galeria', faq: 'Perguntas', contato: 'Contato' };
+    var PARTE = { eyebrow: 'chamada pequena', titulo: 'título', texto: 'texto', curto: 'título' };
+    if (p[0] === 'secoes') return 'Seção ' + (SEC[p[1]] || p[1]) + ' (' + (PARTE[p[2]] || p[2]) + ')';
+    if (p[0] === 'destaques') return 'Destaque ' + n(1);
+    if (p[0] === 'acao') return 'Texto do botão principal';
+    if (p[0] === 'rotuloTopo') return 'Etiqueta do topo';
+    if (p[0] === 'fixos') return 'Texto do site (' + p[1] + ')';
+    if (p[0] === 'pagina') {
+      var G = { diferenciais: 'Diferencial', passos: 'Como funciona, etapa', numeros: 'Número', indicadores: 'Faixa de confiança, item', depoimentos: 'Depoimento', perguntas: 'Pergunta' };
+      if (p[1] === 'chamada') return 'Chamada final (' + (p[2] === 'titulo' ? 'título' : 'texto') + ')';
+      if (p[1] === 'registro') return 'CNPJ no rodapé';
+      if (p[1] === 'perguntas') return (p[3] === 'resposta' ? 'Resposta ' : 'Pergunta ') + n(2);
+      return (G[p[1]] || p[1]) + ' ' + n(2) + (p[3] ? ' (' + ({ titulo: 'título', texto: 'texto', valor: 'valor', rotulo: 'legenda', nome: 'nome', cidade: 'cidade' }[p[3]] || p[3]) + ')' : '');
+    }
+    return k;
   }
   function faltando() {
     var l = [];
@@ -546,6 +638,16 @@
     S = estadoVazio(); preencher(); aplicarParametros(); irPara(1); agendar();
   });
   $('#btnVerSite').addEventListener('click', abrirPrevia);
+  $('#btnEditarTextos').addEventListener('click', function () { setEditarTextos(!editandoTextos); });
+  $('#btnEditarSite').addEventListener('click', function () {
+    if (window.innerWidth <= 900) abrirPrevia();
+    setEditarTextos(true);
+    previaIrPara('topo');
+  });
+  $('#btnDesfazerTextos').addEventListener('click', function () {
+    if (!window.confirm('Voltar todos os textos alterados direto no site para o exemplo?')) return;
+    S.textos = {}; mostrarDesfazer(); salvar(); agendar(); toast('Textos do site restaurados.');
+  });
   $('#btnFecharPrevia').addEventListener('click', function () { fecharPrevia(); });
   $$('.seg button').forEach(function (b) { b.addEventListener('click', function () { setDisp(b.dataset.disp); }); });
   $('#btnEditar').addEventListener('click', sairDoShare);
@@ -602,11 +704,15 @@
     $('#btnCopiar').innerHTML = ic('link') + 'Copiar o link da prévia';
     $('#btnEditar').innerHTML = ic('pencil') + 'Editar';
     $('#btnVerSite').innerHTML = ic('eye') + 'Ver meu site';
+    $('#btnEditarSite').innerHTML = ic('pencil') + 'Editar textos no site';
+    setEditarTextos(false);
+    mostrarDesfazer();
     $('#btnFecharPrevia').innerHTML = ic('back') + '<span class="rot">Voltar</span>';
     $('#btnFecharPrevia').setAttribute('aria-label', 'Voltar ao formulário');
     var seg = $$('.seg button');
-    seg[0].innerHTML = ic('phone') + 'Celular';
-    seg[1].innerHTML = ic('monitor') + 'Computador';
+    seg[0].innerHTML = ic('phone') + '<span class="rot">Celular</span>';
+    seg[1].innerHTML = ic('monitor') + '<span class="rot">Computador</span>';
+    seg[0].setAttribute('aria-label', 'Ver no celular'); seg[1].setAttribute('aria-label', 'Ver no computador');
 
     montarNichos();
     $$('[data-aviso-edicao]').forEach(function (el) { el.textContent = CFG.avisoEdicao; });
