@@ -113,6 +113,9 @@ async function fluxo(browser, ctxOpts, rotulo, celular) {
     await page.click('#btnFecharPrevia');
     await page.waitForTimeout(200);
     ok(!(await page.evaluate(() => document.body.classList.contains('ver-previa'))), 'botão Voltar fecha a prévia em tela cheia');
+    ok(await page.isVisible('#btnMiniMostrar'), 'miniatura minimizou sozinha ao digitar nos campos');
+    await page.click('#btnMiniMostrar');
+    await page.waitForTimeout(200);
     const mini = await page.evaluate(() => { const r = document.querySelector('#previa').getBoundingClientRect(); return { l: r.left, t: r.top, w: r.width, r: r.right, vw: innerWidth }; });
     ok(mini.w > 60 && mini.w < 150 && mini.r <= mini.vw && mini.l > mini.vw / 2 && mini.t < 120, 'site em miniatura no canto superior direito: ' + JSON.stringify(mini));
     await page.click('#btnMiniAbrir');
@@ -121,7 +124,7 @@ async function fluxo(browser, ctxOpts, rotulo, celular) {
     await page.click('#btnFecharPrevia');
     await page.waitForTimeout(200);
     await page.click('#btnMiniOcultar');
-    ok(!(await page.isVisible('#previa')) && await page.isVisible('#btnMiniMostrar'), 'miniatura pode ser escondida');
+    ok(!(await page.isVisible('#previa')) && await page.isVisible('#btnMiniMostrar'), 'miniatura pode ser minimizada (bolinha)');
     await page.click('#btnMiniMostrar');
     await page.waitForTimeout(200);
     ok(await page.isVisible('#previa'), 'miniatura volta ao tocar em Prévia');

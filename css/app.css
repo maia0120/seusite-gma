@@ -349,19 +349,28 @@ body.modo-share .btn-edt{display:none}
   .seg button{padding:8px 11px}
 }
 
-/* Miniatura do site no canto superior direito (celular, durante as etapas) */
+/* Miniatura do site (celular, durante as etapas): arrastável para qualquer canto, minimizável */
 .mini-abrir,.mini-ocultar,.mini-mostrar{display:none}
 @media (max-width:900px){
-  body.em-etapas:not(.ver-previa):not(.modo-share):not(.mini-off) .previa{display:flex;position:fixed;top:calc(var(--nav) + 10px);right:10px;left:auto;width:min(28vw,118px);height:min(50vw,210px);z-index:45;border:2px solid var(--line-2);border-radius:14px;overflow:hidden;box-shadow:0 18px 40px -12px rgba(0,0,0,.9),0 0 0 4px rgba(18,19,22,.7);background:#fff}
+  body{--mini-w:min(28vw,118px);--mini-h:min(50vw,210px);--mini-top:calc(var(--nav) + 10px);--mini-bot:calc(88px + env(safe-area-inset-bottom))}
+  body.em-etapas:not(.ver-previa):not(.modo-share):not(.mini-off) .previa{display:flex;position:fixed;top:var(--mini-top);right:10px;left:auto;bottom:auto;width:var(--mini-w);height:var(--mini-h);z-index:45;border:2px solid var(--line-2);border-radius:14px;overflow:hidden;box-shadow:0 18px 40px -12px rgba(0,0,0,.9),0 0 0 4px rgba(18,19,22,.7);background:#fff}
   body.em-etapas:not(.ver-previa):not(.modo-share):not(.mini-off) .previa-top,
   body.em-etapas:not(.ver-previa):not(.modo-share):not(.mini-off) .previa-nota{display:none}
   body.em-etapas:not(.ver-previa):not(.modo-share):not(.mini-off) .moldura{border-radius:0}
-  body.em-etapas:not(.ver-previa):not(.modo-share):not(.mini-off) .mini-abrir{display:block;position:absolute;inset:0;z-index:2;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
-  body.em-etapas:not(.ver-previa):not(.modo-share):not(.mini-off) .mini-ocultar{display:grid;place-items:center;position:absolute;top:4px;right:4px;z-index:3;width:24px;height:24px;padding:0;border-radius:50%;border:0;background:rgba(12,13,15,.85);color:#fff;cursor:pointer}
+  body.em-etapas:not(.ver-previa):not(.modo-share):not(.mini-off) .mini-abrir{display:block;position:absolute;inset:0;z-index:2;background:none;border:0;cursor:grab;touch-action:none;-webkit-tap-highlight-color:transparent}
+  body.em-etapas:not(.ver-previa):not(.modo-share):not(.mini-off) .mini-ocultar{display:grid;place-items:center;position:absolute;top:4px;right:4px;z-index:3;width:26px;height:26px;padding:0;border-radius:50%;border:0;background:rgba(12,13,15,.85);color:#fff;cursor:pointer}
   .mini-ocultar svg{width:14px;height:14px}
-  body.em-etapas.mini-off:not(.ver-previa):not(.modo-share) .mini-mostrar:not([hidden]){display:inline-flex;align-items:center;gap:6px;position:fixed;top:calc(var(--nav) + 10px);right:10px;z-index:45;background:var(--ink-3);color:var(--text);border:1px solid var(--line-2);border-radius:999px;padding:8px 12px;font-weight:600;font-size:13px;cursor:pointer;box-shadow:0 10px 24px -10px rgba(0,0,0,.9)}
-  .mini-mostrar svg{width:15px;height:15px}
-  /* o progresso não fica embaixo da miniatura */
-  body.em-etapas:not(.mini-off):not(.modo-share) .prog{padding-right:calc(min(28vw,118px) + 6px)}
-  body.em-etapas.mini-off:not(.modo-share) .prog{padding-right:96px}
+  body.em-etapas.mini-off:not(.ver-previa):not(.modo-share) .mini-mostrar{display:grid;place-items:center;position:fixed;top:var(--mini-top);right:10px;z-index:45;width:48px;height:48px;padding:0;background:var(--accent);color:var(--accent-ink);border:0;border-radius:50%;cursor:pointer;touch-action:none;box-shadow:0 10px 24px -8px rgba(0,0,0,.9),0 0 0 4px rgba(18,19,22,.6);-webkit-tap-highlight-color:transparent}
+  .mini-mostrar svg{width:22px;height:22px}
+  /* cantos */
+  body[data-canto="tl"] .previa,body[data-canto="tl"] .mini-mostrar{left:10px!important;right:auto!important}
+  body[data-canto="bl"] .previa,body[data-canto="bl"] .mini-mostrar{left:10px!important;right:auto!important;top:auto!important;bottom:var(--mini-bot)!important}
+  body[data-canto="br"] .previa,body[data-canto="br"] .mini-mostrar{top:auto!important;bottom:var(--mini-bot)!important}
+  body.ver-previa .previa,body.modo-share .previa{left:0!important;right:0!important;top:0!important;bottom:0!important}
+  body.arrastando .previa,body.arrastando .mini-mostrar{transition:none!important}
+  /* o progresso não fica embaixo da miniatura (só quando ela está no alto) */
+  body.em-etapas:not(.mini-off):not(.modo-share)[data-canto="tr"] .prog{padding-right:calc(var(--mini-w) + 6px)}
+  body.em-etapas:not(.mini-off):not(.modo-share)[data-canto="tl"] .prog{padding-left:calc(var(--mini-w) + 6px)}
+  body.em-etapas.mini-off:not(.modo-share)[data-canto="tr"] .prog{padding-right:56px}
+  body.em-etapas.mini-off:not(.modo-share)[data-canto="tl"] .prog{padding-left:56px}
 }

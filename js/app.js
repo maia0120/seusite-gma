@@ -279,16 +279,52 @@
     ajustar();
   });
 
-  /* Miniatura do site no canto superior direito (celular, durante as etapas) */
+  /* Miniatura do site (celular, durante as etapas): arrasta para qualquer canto,
+     minimiza numa bolinha; posição e estado ficam guardados durante a sessão */
   function emMini() {
     var b = document.body.classList;
     return window.innerWidth <= 900 && b.contains('em-etapas') && !b.contains('ver-previa') && !b.contains('modo-share') && !b.contains('mini-off');
   }
+  var mini = { canto: 'tr', min: false };
+  try { var m0 = JSON.parse(sessionStorage.getItem('gma-simulador-mini') || '{}'); if (/^[tb][lr]$/.test(m0.canto)) mini.canto = m0.canto; mini.min = m0.min === true; } catch (e) {}
+  function guardarMini() { try { sessionStorage.setItem('gma-simulador-mini', JSON.stringify(mini)); } catch (e) {} }
   function setMini(on) {
+    mini.min = !on; guardarMini();
     document.body.classList.toggle('mini-off', !on);
-    $('#btnMiniMostrar').hidden = on;
-    try { localStorage.setItem('gma-simulador-mini', on ? '1' : '0'); } catch (e) {}
     ajustar(); if (on) agendar();
+  }
+  function setCanto(c) { mini.canto = c; guardarMini(); document.body.dataset.canto = c; }
+  /* arrastar: segue o dedo e, ao soltar, gruda no canto mais próximo */
+  var arrastou = false;
+  function arrastavel(alca, alvo) {
+    var ini = null;
+    alca.addEventListener('pointerdown', function (e) {
+      if (e.button) return;
+      arrastou = false;
+      ini = { x: e.clientX, y: e.clientY, on: false, id: e.pointerId };
+    });
+    alca.addEventListener('pointermove', function (e) {
+      if (!ini || e.pointerId !== ini.id) return;
+      var dx = e.clientX - ini.x, dy = e.clientY - ini.y;
+      if (!ini.on && Math.abs(dx) + Math.abs(dy) < 8) return;
+      if (!ini.on) { ini.on = true; try { alca.setPointerCapture(e.pointerId); } catch (er) {} document.body.classList.add('arrastando'); }
+      alvo().style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+      e.preventDefault();
+    });
+    function soltar(e) {
+      if (!ini || e.pointerId !== ini.id) return;
+      var el = alvo();
+      if (ini.on) {
+        var r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+        el.style.transform = '';
+        document.body.classList.remove('arrastando');
+        setCanto((cy < window.innerHeight / 2 ? 't' : 'b') + (cx < window.innerWidth / 2 ? 'l' : 'r'));
+        arrastou = true; setTimeout(function () { arrastou = false; }, 600);
+      }
+      ini = null;
+    }
+    alca.addEventListener('pointerup', soltar);
+    alca.addEventListener('pointercancel', soltar);
   }
 
   /* Prévia em tela cheia no celular */
@@ -621,6 +657,8 @@
     if (e.target.name === 'insta' && S.insta.trim()) { S.insta = '@' + S.insta.trim().replace(/^@+/, '').replace(/\s+/g, ''); e.target.value = S.insta; agendar(); salvar(); }
   });
   form.addEventListener('focusin', function (e) {
+    /* teclado aberto no celular: a miniatura vira bolinha para não tapar o campo */
+    if (e.target.matches('textarea, input:not([type]), input[type=text], input[type=tel], input[type=email], input[type=url], input[type=search], input[type=number]') && emMini()) setMini(false);
     var q = e.target.closest('[data-sec]');
     if (q) previaIrPara(q.dataset.sec);
     else if (e.target.closest('.serv')) previaIrPara('servicos');
@@ -657,9 +695,11 @@
     S = estadoVazio(); preencher(); aplicarParametros(); irPara(1); agendar();
   });
   $('#btnVerSite').addEventListener('click', abrirPrevia);
-  $('#btnMiniAbrir').addEventListener('click', abrirPrevia);
+  $('#btnMiniAbrir').addEventListener('click', function () { if (!arrastou) abrirPrevia(); });
   $('#btnMiniOcultar').addEventListener('click', function () { setMini(false); });
-  $('#btnMiniMostrar').addEventListener('click', function () { setMini(true); });
+  $('#btnMiniMostrar').addEventListener('click', function () { if (!arrastou) setMini(true); });
+  arrastavel($('#btnMiniAbrir'), function () { return $('#previa'); });
+  arrastavel($('#btnMiniMostrar'), function () { return $('#btnMiniMostrar'); });
   $('#btnEditarTextos').addEventListener('click', function () { setEditarTextos(!editandoTextos); });
   $('#btnEditarSite').addEventListener('click', function () {
     if (window.innerWidth <= 900) abrirPrevia();
@@ -726,9 +766,10 @@
     $('#btnCopiar').innerHTML = ic('link') + 'Copiar o link da prévia';
     $('#btnEditar').innerHTML = ic('pencil') + 'Editar';
     $('#btnVerSite').innerHTML = ic('eye') + 'Ver meu site';
-    $('#btnMiniOcultar').innerHTML = ic('x');
-    $('#btnMiniMostrar').innerHTML = ic('eye') + 'Prévia';
-    try { if (localStorage.getItem('gma-simulador-mini') === '0') setMini(false); } catch (e) {}
+    $('#btnMiniOcultar').innerHTML = ic('minus');
+    $('#btnMiniMostrar').innerHTML = ic('eye');
+    document.body.dataset.canto = mini.canto;
+    if (mini.min) setMini(false);
     $('#btnEditarSite').innerHTML = ic('pencil') + 'Editar textos no site';
     setEditarTextos(false);
     mostrarDesfazer();
