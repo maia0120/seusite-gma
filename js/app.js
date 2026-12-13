@@ -127,7 +127,8 @@
         endereco: S.endereco.trim() || 'Rua Exemplo, 123 – Centro',
         horario: S.horario.trim() || ex.horario,
         acao: acaoAtual(n),
-        destaques: ex.destaques, iconesServicos: ex.iconesServicos, iconeNicho: n.icone, rotuloTopo: ex.rotuloTopo
+        destaques: ex.destaques, iconesServicos: ex.iconesServicos, iconeNicho: n.icone, rotuloTopo: ex.rotuloTopo,
+        pagina: n.paginaInstitucional || null
       };
     } finally { S = salvo; }
   }
@@ -221,6 +222,13 @@
      ------------------------------------------------------------------ */
   var form = $('#f');
 
+  function precoTxt(v) { return 'R$ ' + String(v).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+  /* Aviso de valor da etapa Finalizar: muda conforme o modelo escolhido */
+  function atualizarAviso() {
+    var m = CFG.modelos[modeloAtual()] || {};
+    $('#avisoValor').textContent = CFG.avisoValor.replace('{modelo}', m.nome || '').replace('{preco}', m.precoBase ? String(m.precoBase).replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '');
+  }
+
   function montarNichos() {
     $('#listaNichos').innerHTML = NICHOS.map(function (n) {
       return '<div><input type="radio" name="nicho" id="n-' + n.id + '" value="' + n.id + '">' +
@@ -242,7 +250,7 @@
         ? '<span class="m-thumb dir" aria-hidden="true"><i class="t-nav"></i><i></i><i></i><i></i><i></i></span>'
         : '<span class="m-thumb inst" aria-hidden="true"><i class="t-nav"></i><span class="t-row"><span class="t-col"><i></i><i></i><i></i></span><i class="t-img"></i></span></span>';
       return '<div><input type="radio" name="modelo" id="m-' + k + '" value="' + k + '">' +
-        '<label for="m-' + k + '"><span class="m-head">' + thumb + '<span><b>Modelo ' + esc(m.nome) + ' <span class="m-sel">Selecionado</span></b><small>' + esc(m.resumo) + '</small></span></span>' +
+        '<label for="m-' + k + '"><span class="m-head">' + thumb + '<span><b>Modelo ' + esc(m.nome) + ' <span class="m-sel">Selecionado</span></b><small>' + esc(m.resumo) + '</small>' + (m.precoBase ? '<span class="m-preco">A partir de ' + precoTxt(m.precoBase) + '</span>' : '') + '</span></span>' +
         '<dl class="m-info"><div><dt>Como é</dt><dd>' + esc(v.comoE || m.comoE) + '</dd></div>' +
         '<div><dt>Indicado para</dt><dd>' + esc(v.paraQuem || m.paraQuem) + '</dd></div>' +
         '<div><dt>O que prioriza</dt><dd>' + esc(v.prioriza || m.prioriza) + '</dd></div></dl></label></div>';
@@ -307,7 +315,7 @@
   var CAMPOS = ['negocio', 'titulo', 'subtitulo', 'sobre', 'whats', 'insta', 'endereco', 'horario', 'extras', 'obs', 'nome'];
   function preencher() {
     CAMPOS.forEach(function (k) { var el = document.getElementById(k); if (el) el.value = S[k] || ''; });
-    montarModelos(); montarCores(); montarDicas(); montarServicos(); marcarRadios();
+    montarModelos(); montarCores(); montarDicas(); montarServicos(); marcarRadios(); atualizarAviso();
   }
 
   /* Troca de nicho: textos de exemplo, cor e serviços do novo segmento */
@@ -322,7 +330,7 @@
     if (trocar) { S.servicos = copia(novo.exemplo.servicos); S.servEditados = false; }
     S.nicho = id;
     if (modelosDoNicho(novo).indexOf(S.modelo) < 0) S.modelo = modelosDoNicho(novo)[0];
-    montarModelos(); montarCores(); montarDicas(); montarServicos(); marcarRadios();
+    montarModelos(); montarCores(); montarDicas(); montarServicos(); marcarRadios(); atualizarAviso();
     $('#errNicho').classList.remove('on');
   }
 
@@ -379,7 +387,7 @@
   function mensagem(link) {
     var n = nichoAtual(), m = CFG.modelos[modeloAtual(n)];
     var t = 'Olá, Gabriel! Montei a prévia do meu site no simulador:\n\n';
-    t += linha('Nome', S.nome) + linha('Negócio', S.negocio) + linha('Segmento', n.nome) + linha('Modelo', m.nome) + linha('Cor principal', corAtual(n).toUpperCase());
+    t += linha('Nome', S.nome) + linha('Negócio', S.negocio) + linha('Segmento', n.nome) + linha('Modelo', m.nome + (m.precoBase ? ' (a partir de ' + precoTxt(m.precoBase) + ')' : '')) + linha('Cor principal', corAtual(n).toUpperCase());
     var textos = linha('Título', S.titulo) + linha('Subtítulo', S.subtitulo) + linha('Sobre o negócio', S.sobre);
     t += '\n' + (textos || '*Textos:* usei os textos de exemplo por enquanto\n');
     var sv = S.servicos.filter(function (s) { return s.nome || s.desc; });
@@ -450,7 +458,7 @@
       S.cor = t.value; S.corPerso = true; marcarCor();
     } else if (t.type === 'radio') {
       if (t.name === 'nicho') setNicho(t.value, true);
-      else if (t.name === 'modelo') S.modelo = t.value;
+      else if (t.name === 'modelo') { S.modelo = t.value; atualizarAviso(); }
       else if (t.name === 'cor') { S.cor = t.value; S.corPerso = false; marcarCor(); }
       else if (t.name === 'acao') S.acao = t.value;
       else S[t.name] = t.value;
@@ -542,7 +550,7 @@
     if (CFG.modelos[m] && modelosDoNicho(nichoAtual()).indexOf(m) > -1) S.modelo = m;
     var c = (p.get('cor') || '').replace('#', '');
     if (/^[0-9a-f]{6}$/i.test(c)) { S.cor = '#' + c.toUpperCase(); S.corPerso = nichoAtual().cores.indexOf(S.cor) < 0; }
-    marcarRadios(); marcarCor();
+    marcarRadios(); marcarCor(); atualizarAviso();
   }
 
   /* ------------------------------------------------------------------
@@ -550,7 +558,6 @@
      ------------------------------------------------------------------ */
   function iniciar() {
     $('#lnkMarca').href = $('#lnkVoltar').href = CFG.siteGMA;
-    $('#avisoValor').textContent = CFG.avisoValor;
     $('#btnEnviar').innerHTML = ic('whatsapp') + 'Enviar para o Gabriel';
     $('#btnCopiar').innerHTML = ic('link') + 'Copiar o link da prévia';
     $('#btnEditar').innerHTML = ic('pencil') + 'Editar';

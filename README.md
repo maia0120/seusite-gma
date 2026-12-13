@@ -113,6 +113,8 @@ Exemplos:
 - **Fotos:** em todo lugar onde iria uma foto aparece um bloco vazio com o ícone de imagem e a frase "Suas fotos serão enviadas pelo WhatsApp."
 - **Salvar:** o progresso fica no `localStorage` do aparelho (chave `gma-simulador-v1`). Ao voltar, aparece "Continuar de onde parei".
 - **Link da prévia:** os dados preenchidos são compactados com lz-string no próprio link (`/#d=...`). O que vem depois do `#` não é enviado a nenhum servidor. Ao abrir o link aparece "Prévia enviada por [nome] – [negócio]" e o botão **Editar**, que volta para o formulário com tudo preenchido.
+- **Modelo Institucional:** site completo, nesta ordem: cabeçalho fixo (transparente no topo, sólido ao rolar, menu lateral no celular), topo com 2 botões e faixa de confiança, sobre com diferenciais, serviços em cartões, como funciona, números, depoimentos de exemplo, galeria em mosaico, perguntas frequentes (abre/fecha), chamada final, contato com área para o mapa, rodapé completo e botão flutuante de WhatsApp. Os blocos aparecem suavemente ao rolar (desligado para quem ativa "reduzir movimento" no aparelho).
+- **Preços:** cada modelo tem `precoBase` em `js/nichos.js` (Institucional 300, Direto 200). Esse valor aparece no selo "A partir de R$ ..." da etapa Modelo, no aviso da etapa Finalizar (texto em `avisoValor`, com `{modelo}` e `{preco}` trocados automaticamente) e na mensagem do WhatsApp.
 - **Envio:** o botão "Enviar para o Gabriel" abre `wa.me/5511993828372` com a mensagem no mesmo formato do briefing do site principal, mais o link da prévia. O número fica em `js/nichos.js` (`whatsapp`).
 
 ---
@@ -127,7 +129,8 @@ Abra `js/nichos.js`, copie um bloco inteiro de dentro de `nichos: [ ... ]` e tro
 - `acaoPadrao`: `whatsapp`, `agendar`, `orcamento`, `avaliar`, `trabalhos` ou `endereco`.
 - `exemplo`: textos que aparecem na prévia (negócio, título, subtítulo, sobre, 3 serviços, horário, 3 destaques, ícones dos serviços e o rótulo do topo).
 - `dicas`: a dica que aparece embaixo de cada campo.
-- `visual`: um bloco por modelo, com fontes, cores de fundo, cantos (`raio`), peso e caixa do título e `escuro: true/false`. Fontes novas precisam estar na lista `fontes` (nome → parâmetro do Google Fonts).
+- `paginaInstitucional`: textos extras do modelo Institucional: `indicadores` (3, faixa de confiança), `diferenciais` (4), `passos` (4, "Como funciona"), `numeros` (4), `depoimentos` (3, aparecem marcados como "Depoimento de exemplo"), `perguntas` (4), `chamada` (título e texto da chamada final) e `registro` (CNPJ, OAB, CRO etc. no rodapé).
+- `visual`: um bloco por modelo, com fontes, cores de fundo, cantos (`raio` e `raioBotao`), peso e caixa do título e `escuro: true/false`. Fontes novas precisam estar na lista `fontes` (nome → parâmetro do Google Fonts).
 
 Pronto: o nicho aparece no formulário, nos links por parâmetro e na mensagem do WhatsApp. Se quiser detalhes visuais exclusivos, adicione regras em `css/modelos.css` com a classe `.n-ID` (veja os exemplos no final do arquivo).
 
