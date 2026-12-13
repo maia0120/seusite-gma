@@ -30,7 +30,7 @@
   function estadoVazio() {
     return {
       etapa: 0, maxEtapa: 1,
-      nicho: '', modelo: 'institucional',
+      nicho: '', ramo: '', modelo: 'institucional',
       negocio: '', cor: '', corPerso: false,
       titulo: '', subtitulo: '', sobre: '',
       servicos: [], servEditados: false,
@@ -74,7 +74,7 @@
   /* ------------------------------------------------------------------
      LINK DA PRÉVIA (dados compactados na própria URL, com lz-string)
      ------------------------------------------------------------------ */
-  var CURTO = { nicho: 'n', modelo: 'm', negocio: 'g', cor: 'c', titulo: 't', subtitulo: 's', sobre: 'b', whats: 'w', insta: 'i', endereco: 'e', horario: 'h', acao: 'a', fotos: 'f', extras: 'x', prazo: 'p', obs: 'o', nome: 'u' };
+  var CURTO = { nicho: 'n', ramo: 'r', modelo: 'm', negocio: 'g', cor: 'c', titulo: 't', subtitulo: 's', sobre: 'b', whats: 'w', insta: 'i', endereco: 'e', horario: 'h', acao: 'a', fotos: 'f', extras: 'x', prazo: 'p', obs: 'o', nome: 'u' };
   function codificar(st) {
     var o = { v: 1 };
     Object.keys(CURTO).forEach(function (k) { if (st[k]) o[CURTO[k]] = st[k]; });
@@ -114,6 +114,8 @@
       var servs = S.servicos.filter(function (s) { return s.nome || s.desc || s.preco; });
       if (!servs.length) servs = ex.servicos;
       var negocio = S.negocio.trim() || ex.negocio;
+      var secoes = {};
+      Object.keys(CFG.secoesPadrao || {}).forEach(function (k) { secoes[k] = Object.assign({}, CFG.secoesPadrao[k], (n.secoes || {})[k]); });
       var insta = S.insta.trim() ? '@' + S.insta.trim().replace(/^@+/, '') : '@' + (slug(negocio) || 'seunegocio');
       return {
         layout: mod.layout, nichoId: n.id, visual: n.visual[mId], cor: corAtual(n),
@@ -127,8 +129,10 @@
         endereco: S.endereco.trim() || 'Rua Exemplo, 123 – Centro',
         horario: S.horario.trim() || ex.horario,
         acao: acaoAtual(n),
-        destaques: ex.destaques, iconesServicos: ex.iconesServicos, iconeNicho: n.icone, rotuloTopo: ex.rotuloTopo,
-        pagina: n.paginaInstitucional || null
+        destaques: ex.destaques, iconesServicos: ex.iconesServicos, iconeNicho: n.icone,
+        rotuloTopo: (n.outro && S.ramo.trim()) || ex.rotuloTopo,
+        pagina: n.paginaInstitucional || null,
+        secoes: secoes, fotos: n.fotos || null
       };
     } finally { S = salvo; }
   }
@@ -229,11 +233,39 @@
     $('#avisoValor').textContent = CFG.avisoValor.replace('{modelo}', m.nome || '').replace('{preco}', m.precoBase ? String(m.precoBase).replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '');
   }
 
+  /* texto sem acentos, minúsculo e só com letras e números (para a busca) */
+  function normal(t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ''); }
+  /* Segmentos agrupados por categoria (nichos.js > categorias) */
   function montarNichos() {
-    $('#listaNichos').innerHTML = NICHOS.map(function (n) {
-      return '<div><input type="radio" name="nicho" id="n-' + n.id + '" value="' + n.id + '">' +
-        '<label for="n-' + n.id + '"><span class="o-ic">' + ic(n.icone) + '</span><span><b>' + esc(n.curto) + '</b><small>' + esc(n.descricao) + '</small></span></label></div>';
+    var cats = (CFG.categorias || []).slice();
+    NICHOS.forEach(function (n) { if (!porId(cats, n.categoria)) cats.push({ id: n.categoria || 'outros', nome: 'Outros' }); });
+    $('#listaNichos').innerHTML = cats.map(function (c) {
+      var lista = NICHOS.filter(function (n) { return (n.categoria || 'outros') === c.id; });
+      if (!lista.length) return '';
+      return '<section class="grupo" data-cat="' + esc(c.id) + '"><h3 class="grupo-tit">' + esc(c.nome) + '</h3><div class="opts">' +
+        lista.map(function (n) {
+          var chave = normal(n.nome + ' ' + n.curto + ' ' + n.descricao + ' ' + (n.busca || '') + ' ' + c.nome);
+          return '<div class="op' + (n.outro ? ' op-outro' : '') + '" data-busca="' + chave + '"><input type="radio" name="nicho" id="n-' + n.id + '" value="' + n.id + '">' +
+            '<label for="n-' + n.id + '"><span class="o-ic">' + ic(n.icone) + '</span><span><b>' + esc(n.curto) + '</b><small>' + esc(n.descricao) + '</small></span></label></div>';
+        }).join('') + '</div></section>';
     }).join('');
+    $('#icBusca').innerHTML = ic('search');
+  }
+  /* Busca: compara sem acentos e sem espaços; "Meu segmento não está aqui" fica sempre visível */
+  function filtrarNichos() {
+    var termos = String($('#buscaNicho').value || '').split(/\s+/).map(normal).filter(Boolean);
+    var achou = 0;
+    $$('#listaNichos .op').forEach(function (op) {
+      var ok = !termos.length || termos.every(function (t) { return op.dataset.busca.indexOf(t) > -1; });
+      if (ok && !op.classList.contains('op-outro')) achou++;
+      op.hidden = !ok && !op.classList.contains('op-outro');
+    });
+    $$('#listaNichos .grupo').forEach(function (g) { g.hidden = !g.querySelector('.op:not([hidden])'); });
+    $('#semNicho').hidden = !termos.length || achou > 0;
+  }
+  function mostrarRamo() {
+    var n = porId(NICHOS, S.nicho);
+    $('#qRamo').hidden = !(n && n.outro);
   }
   function montarChips(id, nome, lista) {
     $(id).innerHTML = lista.map(function (o, i) {
@@ -312,10 +344,10 @@
     $$('input[name=fotos]').forEach(function (r) { r.checked = r.value === S.fotos; });
     $$('input[name=prazo]').forEach(function (r) { r.checked = r.value === S.prazo; });
   }
-  var CAMPOS = ['negocio', 'titulo', 'subtitulo', 'sobre', 'whats', 'insta', 'endereco', 'horario', 'extras', 'obs', 'nome'];
+  var CAMPOS = ['ramo', 'negocio', 'titulo', 'subtitulo', 'sobre', 'whats', 'insta', 'endereco', 'horario', 'extras', 'obs', 'nome'];
   function preencher() {
     CAMPOS.forEach(function (k) { var el = document.getElementById(k); if (el) el.value = S[k] || ''; });
-    montarModelos(); montarCores(); montarDicas(); montarServicos(); marcarRadios(); atualizarAviso();
+    montarModelos(); montarCores(); montarDicas(); montarServicos(); marcarRadios(); atualizarAviso(); mostrarRamo();
   }
 
   /* Troca de nicho: textos de exemplo, cor e serviços do novo segmento */
@@ -330,7 +362,7 @@
     if (trocar) { S.servicos = copia(novo.exemplo.servicos); S.servEditados = false; }
     S.nicho = id;
     if (modelosDoNicho(novo).indexOf(S.modelo) < 0) S.modelo = modelosDoNicho(novo)[0];
-    montarModelos(); montarCores(); montarDicas(); montarServicos(); marcarRadios(); atualizarAviso();
+    montarModelos(); montarCores(); montarDicas(); montarServicos(); marcarRadios(); atualizarAviso(); mostrarRamo();
     $('#errNicho').classList.remove('on');
   }
 
@@ -374,6 +406,9 @@
   }
   function validarEtapa(e) {
     if (e === 1 && !S.nicho) { $('#errNicho').classList.add('on'); return false; }
+    if (e === 1 && nichoAtual().outro && !S.ramo.trim()) {
+      var qr = $('#qRamo'); qr.classList.add('bad'); $('#ramo').focus(); return false;
+    }
     if (e === 3 && !S.negocio.trim()) {
       var q = $('#negocio').closest('.q'); q.classList.add('bad'); $('#negocio').focus(); return false;
     }
@@ -387,7 +422,7 @@
   function mensagem(link) {
     var n = nichoAtual(), m = CFG.modelos[modeloAtual(n)];
     var t = 'Olá, Gabriel! Montei a prévia do meu site no simulador:\n\n';
-    t += linha('Nome', S.nome) + linha('Negócio', S.negocio) + linha('Segmento', n.nome) + linha('Modelo', m.nome + (m.precoBase ? ' (a partir de ' + precoTxt(m.precoBase) + ')' : '')) + linha('Cor principal', corAtual(n).toUpperCase());
+    t += linha('Nome', S.nome) + linha('Negócio', S.negocio) + linha('Segmento', n.outro ? 'Outro: ' + (S.ramo.trim() || 'não informado') : n.nome) + linha('Modelo', m.nome + (m.precoBase ? ' (a partir de ' + precoTxt(m.precoBase) + ')' : '')) + linha('Cor principal', corAtual(n).toUpperCase());
     var textos = linha('Título', S.titulo) + linha('Subtítulo', S.subtitulo) + linha('Sobre o negócio', S.sobre);
     t += '\n' + (textos || '*Textos:* usei os textos de exemplo por enquanto\n');
     var sv = S.servicos.filter(function (s) { return s.nome || s.desc; });
@@ -398,6 +433,7 @@
     }
     t += '\n' + linha('WhatsApp', S.whats) + linha('Instagram', S.insta ? '@' + S.insta.replace(/^@+/, '') : '') + linha('Endereço', S.endereco) + linha('Horário', S.horario) + linha('No site o cliente deve', acaoAtual(n).rotulo);
     t += '\n' + linha('Logo e fotos', S.fotos) + linha('Recursos a mais', S.extras) + linha('Prazo', S.prazo) + linha('Mais informações', S.obs);
+    t += '\n' + linha('Sobre o valor', 'modelo ' + m.nome + (m.precoBase ? ' a partir de ' + precoTxt(m.precoBase) : '') + '; ' + CFG.avisoEdicaoResumo);
     t += '\n*Ver a prévia:* ' + link;
     return t.replace(/\n{3,}/g, '\n\n').trim();
   }
@@ -449,6 +485,7 @@
 
   form.addEventListener('input', function (e) {
     var t = e.target;
+    if (t.id === 'buscaNicho') { filtrarNichos(); return; }
     var q = t.closest('.q'); if (q) q.classList.remove('bad');
     var serv = t.closest('.serv');
     if (serv) {
@@ -478,6 +515,7 @@
     else if (e.target.closest('.serv')) previaIrPara('servicos');
   });
   form.addEventListener('submit', enviar);
+  $('#buscaNicho').addEventListener('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); });
   form.addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
     if (b.dataset.usar) {
@@ -546,6 +584,8 @@
     var p = new URLSearchParams(location.search);
     var n = (p.get('nicho') || '').toLowerCase();
     if (porId(NICHOS, n)) { setNicho(n, false); nichoVitrine = n; }
+    var r = (p.get('ramo') || '').trim().slice(0, 60);
+    if (r && nichoAtual().outro) { S.ramo = r; $('#ramo').value = r; }
     var m = (p.get('modelo') || '').toLowerCase();
     if (CFG.modelos[m] && modelosDoNicho(nichoAtual()).indexOf(m) > -1) S.modelo = m;
     var c = (p.get('cor') || '').replace('#', '');
@@ -568,6 +608,8 @@
     seg[1].innerHTML = ic('monitor') + 'Computador';
 
     montarNichos();
+    $$('[data-aviso-edicao]').forEach(function (el) { el.textContent = CFG.avisoEdicao; });
+    $('#avisoFotos').textContent = CFG.avisoFotos;
     montarChips('#listaAcoes', 'acao', CFG.acoes);
     montarChips('#listaFotos', 'fotos', CFG.opcoesFotos);
     montarChips('#listaPrazo', 'prazo', CFG.opcoesPrazo);

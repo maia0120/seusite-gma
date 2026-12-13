@@ -65,8 +65,19 @@
         <fieldset class="etapa" data-step="1">
           <legend class="et-tit">Qual é o seu segmento?</legend>
           <p class="et-sub">A prévia já começa com textos de exemplo do seu ramo. Depois você troca pelos seus.</p>
-          <div class="opts" id="listaNichos"></div>
+          <div class="busca">
+            <span class="busca-ic" id="icBusca" aria-hidden="true"></span>
+            <input class="field" type="search" id="buscaNicho" placeholder="Digite o seu ramo" aria-label="Buscar o seu segmento" autocomplete="off" enterkeyhint="search">
+          </div>
+          <p class="sem-nicho" id="semNicho" hidden>Não encontramos esse ramo na lista. Escolha <b>"Meu segmento não está aqui"</b> e conte qual é o seu.</p>
+          <div class="grupos" id="listaNichos"></div>
           <p class="err" id="errNicho">Escolha um segmento para continuar.</p>
+          <div class="q" id="qRamo" hidden>
+            <label class="lbl" for="ramo">Qual é o seu ramo? <span class="req">*</span></label>
+            <input class="field" id="ramo" name="ramo" maxlength="60" placeholder="Ex.: floricultura, gráfica, lavanderia" autocomplete="off">
+            <p class="hint">Ele aparece na prévia e na mensagem para o Gabriel.</p>
+            <p class="err">Conte qual é o seu ramo para continuar.</p>
+          </div>
         </fieldset>
 
         <!-- 2. MODELO -->
@@ -74,6 +85,7 @@
           <legend class="et-tit">Escolha o modelo</legend>
           <p class="et-sub">Os dois têm as mesmas seções. O que muda é o estilo e o foco. Toque para ver na prévia.</p>
           <div class="modelos" id="listaModelos"></div>
+          <p class="bf-note"><b>O que muda o preço:</b> <span data-aviso-edicao></span></p>
         </fieldset>
 
         <!-- 3. IDENTIDADE -->
@@ -177,6 +189,7 @@
           </div>
 
           <p class="bf-note"><b>Sobre o valor:</b> <span id="avisoValor"></span></p>
+          <p class="bf-note"><b>O que muda o preço:</b> <span data-aviso-edicao></span></p>
 
           <div class="faltam" id="faltam" hidden></div>
 
@@ -214,7 +227,7 @@
         <iframe id="frame" src="preview.html" title="Prévia do site"></iframe>
       </div>
     </div>
-    <p class="previa-nota">Prévia ilustrativa. O site final é feito sob medida, com as suas fotos e a sua logo.</p>
+    <p class="previa-nota" id="avisoFotos"></p>
   </aside>
 </div>
 

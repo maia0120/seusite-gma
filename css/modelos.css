@@ -30,6 +30,17 @@ h1 em,h2 em{font-style:italic;color:var(--c-tx)}
 .ph svg{width:34px;height:34px;opacity:.85}
 .ph span{font-size:13px;line-height:1.35;max-width:22ch;font-weight:500;opacity:.9}
 
+/* foto ilustrativa (com selo) no lugar do bloco vazio */
+.ph.foto{padding:0;background:var(--c-08)}
+.ph.foto:not(.sem){border:0!important}
+.ph.foto>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.ph.foto>svg,.ph.foto>span{display:none}
+.ph.foto.sem{padding:16px;border:1.5px dashed var(--c-40)}
+.ph.foto.sem>img,.ph.foto.sem>.selo{display:none}
+.ph.foto.sem>svg{display:block}
+.ph.foto.sem>span{display:inline}
+.selo{position:absolute;left:10px;bottom:10px;z-index:1;padding:4px 9px;border-radius:999px;background:rgba(15,15,18,.58);color:#fff;font:600 10.5px/1.2 system-ui,-apple-system,sans-serif;letter-spacing:.02em;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);pointer-events:none;white-space:nowrap}
+
 /* infos de contato */
 .infos{display:grid;gap:12px}
 .infos li{display:flex;gap:14px;align-items:flex-start}
@@ -471,3 +482,86 @@ h1 em,h2 em{font-style:italic;color:var(--c-tx)}
 .escuro.m-institucional .hero-card{background:var(--sf)}
 .escuro.m-institucional .card{background:var(--bg)}
 .escuro.m-institucional .ph{background:var(--c-08)}
+
+/* selo "Foto ilustrativa": no topo do Institucional fica em cima, longe do cartão de horário */
+.m-institucional .ph-hero .selo{top:12px;bottom:auto;left:12px}
+.m-institucional .ph-sobre2 .selo{display:none}
+
+/* ---------- direção de arte dos novos nichos ---------- */
+/* beleza autônoma: delicada, serifa clássica e foto em arco */
+.m-institucional.n-beleza .eyebrow{letter-spacing:.3em}
+.m-institucional.n-beleza .ph-hero{border-radius:999px 999px var(--r) var(--r)}
+.m-institucional.n-beleza .ic-box,.m-institucional.n-beleza .card-ic{border-radius:50%}
+.m-institucional.n-beleza .depo blockquote{font-family:var(--ft);font-size:18.5px;line-height:1.55}
+.m-institucional.n-beleza .passo-n{font-weight:400}
+
+/* pet: alegre e acolhedor, formas arredondadas */
+.m-institucional.n-pet .ph-hero{border-radius:46% 54% 42% 58% / 38% 40% 60% 62%}
+.m-institucional.n-pet .ic-box,.m-institucional.n-pet .card-ic,.m-institucional.n-pet .logo-ic{border-radius:50%}
+.m-institucional.n-pet .passo-n{display:grid;place-items:center;width:60px;height:60px;border-radius:50%;background:var(--c);color:var(--c-ink);font-size:24px}
+.m-institucional.n-pet .passos li{border-top:0;padding-top:0}
+.m-institucional.n-pet .passos li::before{display:none}
+.m-institucional.n-pet .card,.m-institucional.n-pet .depo{border-color:transparent;box-shadow:0 22px 46px -36px rgba(80,50,20,.5)}
+
+/* prestadores de serviço: prático e confiável */
+.m-institucional.n-servicos .card{border-top:3px solid var(--c)}
+.m-institucional.n-servicos .passo-n{font-size:40px}
+.m-institucional.n-servicos .numeros{border-top:4px solid var(--c)}
+
+/* assistência técnica: escuro e tecnológico */
+.m-institucional.n-assistencia .card-ic{box-shadow:0 0 0 5px var(--bg),0 0 28px -4px var(--c-40)}
+.m-institucional.n-assistencia .passo-n{font-family:var(--fb);font-weight:700;font-size:15px;letter-spacing:.12em;padding:6px 12px;border:1px solid var(--c-40);border-radius:999px;display:inline-block}
+.m-institucional.n-assistencia .hero{background:radial-gradient(60% 60% at 85% 10%,var(--c-14),transparent 70%),linear-gradient(180deg,var(--sf),var(--bg) 85%)}
+
+/* construção: firme, retas e numeração grande */
+.m-institucional.n-construcao .passo-n{font-size:68px;color:transparent;-webkit-text-stroke:1.3px var(--c-tx)}
+.m-institucional.n-construcao .numeros{border-top:6px solid var(--c)}
+.m-institucional.n-construcao .chamada{background:repeating-linear-gradient(-45deg,var(--c) 0 34px,var(--c-40) 34px 36px),var(--c)}
+.m-institucional.n-construcao .card-ic,.m-institucional.n-construcao .ic-box,.m-institucional.n-construcao .logo-ic{border-radius:0}
+
+/* imobiliária: limpa, sofisticada e espaçosa */
+.m-institucional.n-imoveis .ph-hero{aspect-ratio:4/4.6}
+.m-institucional.n-imoveis .card,.m-institucional.n-imoveis .depo{border-color:transparent;box-shadow:0 26px 50px -40px rgba(10,40,40,.55)}
+.m-institucional.n-imoveis .passo-n{font-size:38px}
+
+/* lojas: editorial de moda, sem cantos */
+.m-institucional.n-lojas .hero h1{font-size:clamp(44px,5.8vw,80px);letter-spacing:-.045em}
+.m-institucional.n-lojas .eyebrow{letter-spacing:.32em}
+.m-institucional.n-lojas .gal{gap:6px}
+.m-institucional.n-lojas .passo-n{font-size:64px;color:transparent;-webkit-text-stroke:1.2px var(--tx)}
+.m-institucional.n-lojas .card-ic,.m-institucional.n-lojas .ic-box,.m-institucional.n-lojas .logo-ic{border-radius:0}
+
+/* educação: acolhedora e colorida */
+.m-institucional.n-educacao .passo-n{display:grid;place-items:center;width:60px;height:60px;border-radius:18px;background:var(--c-14);font-size:24px}
+.m-institucional.n-educacao .passos li{border-top:0;padding-top:0}
+.m-institucional.n-educacao .passos li::before{display:none}
+.m-institucional.n-educacao .ph-hero{border-radius:32px}
+.m-institucional.n-educacao .card,.m-institucional.n-educacao .depo{box-shadow:0 22px 46px -38px rgba(30,30,90,.5)}
+
+/* eventos: noite elegante, dourado e itálico */
+.m-institucional.n-eventos .eyebrow{letter-spacing:.32em}
+.m-institucional.n-eventos .ph-hero{border-radius:999px 999px var(--r) var(--r)}
+.m-institucional.n-eventos .passo-n,.m-institucional.n-eventos .numeros b{font-style:italic}
+.m-institucional.n-eventos .depo blockquote{font-family:var(--ft);font-style:italic;font-size:18px}
+.m-institucional.n-eventos .cab h2::after{content:"";display:block;width:48px;height:1px;background:var(--c);margin-top:20px}
+.m-institucional.n-eventos .cab-c h2::after{margin-left:auto;margin-right:auto}
+
+/* hospedagem: natureza, tons terrosos e foto em arco */
+.m-institucional.n-hospedagem .ph-hero{border-radius:260px 260px var(--r) var(--r)}
+.m-institucional.n-hospedagem .passo-n{font-style:italic;font-weight:500}
+.m-institucional.n-hospedagem .ic-box,.m-institucional.n-hospedagem .card-ic{border-radius:50%}
+.m-institucional.n-hospedagem .depo blockquote{font-family:var(--ft);font-style:italic;font-size:18px}
+
+/* meu segmento não está aqui: neutro e profissional (padrão) */
+.m-institucional.n-outro .card{border-top:3px solid var(--c)}
+
+/* Ajustes automáticos de tamanho (palavras longas no título, números extensos) */
+.m-institucional .hero h1.longa,.m-direto .hero h1.longa{font-size:clamp(34px,4.5vw,62px)!important;hyphens:auto}
+.m-institucional .hero h1.muito-longa,.m-direto .hero h1.muito-longa{font-size:clamp(30px,3.8vw,52px)!important;hyphens:auto}
+.m-institucional .numeros.longa li,.m-institucional .numeros.muito-longa li{padding-left:14px;padding-right:14px}
+.m-institucional .numeros.longa b{font-size:clamp(26px,2.8vw,40px)!important}
+.m-institucional .numeros.muito-longa b{font-size:clamp(22px,2.4vw,34px)!important;white-space:normal}
+@media (max-width:760px){
+  .m-institucional .numeros.longa b{font-size:clamp(24px,7vw,34px)!important}
+  .m-institucional .numeros.muito-longa b{font-size:clamp(20px,6vw,28px)!important}
+}

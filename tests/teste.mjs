@@ -46,13 +46,18 @@ async function fluxo(browser, ctxOpts, rotulo, celular) {
   await page.click('#btnComecar');
   await page.click('#btnProximo');
   ok(await page.isVisible('#errNicho'), 'bloqueia avançar sem nicho');
+  ok(await page.locator('#listaNichos .op').count() === 18 && await page.locator('.grupo').count() >= 8, '18 segmentos agrupados por categoria');
+  await page.fill('#buscaNicho', 'mecânico');
+  ok((await page.locator('#listaNichos .op:not([hidden]) b').allInnerTexts()).join('|') === 'Oficina e auto center|Meu segmento não está aqui', 'busca "Digite o seu ramo" filtra os segmentos');
   await page.click('label[for="n-oficina"]');
+  await page.fill('#buscaNicho', '');
   await page.waitForTimeout(200);
   let site = await page.frameLocator('#frame').locator('h1').innerText();
   ok(/carro/i.test(site), 'prévia preenchida com exemplo do nicho: ' + site);
   await page.click('#btnProximo');
   const selos = await page.locator('.m-preco').allInnerTexts();
   ok(selos.join('|') === 'A partir de R$ 300|A partir de R$ 200', 'selos de preço nos modelos: ' + selos.join(' / '));
+  ok((await page.locator('[data-etapa="2"] [data-aviso-edicao], .etapa[data-step="2"] [data-aviso-edicao]').first().innerText()).startsWith('Editar o que já está no modelo'), 'aviso do que muda o preço na etapa Modelo');
   await page.click('label[for="m-direto"]');
   await page.waitForTimeout(200);
   ok(await page.frameLocator('#frame').locator('.site.m-direto').count() === 1, 'troca para o modelo Direto');
@@ -93,6 +98,8 @@ async function fluxo(browser, ctxOpts, rotulo, celular) {
   await page.fill('#nome', 'José Silva');
   const aviso = await page.innerText('#avisoValor');
   ok(aviso.startsWith('O site Direto começa a partir de R$ 200, no modelo básico.'), 'aviso de valor conforme o modelo: ' + aviso);
+  ok(await page.isVisible('.etapa[data-step="7"] [data-aviso-edicao]'), 'aviso do que muda o preço na etapa Finalizar');
+  ok((await page.innerText('#avisoFotos')).startsWith('As fotos são ilustrativas.'), 'aviso de fotos ilustrativas na prévia');
   await page.screenshot({ path: OUT + rotulo + '-7-final.png', fullPage: false });
 
   if (celular) {
@@ -120,6 +127,7 @@ async function fluxo(browser, ctxOpts, rotulo, celular) {
   ok(texto.includes('*Nome:* José Silva') && texto.includes('*Negócio:* Oficina do Zé & Filhos'), 'mensagem com nome e negócio');
   ok(texto.includes('Injeção eletrônica') && texto.includes('*Prazo:* O quanto antes'), 'mensagem com serviços e prazo');
   ok(/\*Modelo:\* Direto \(a partir de R\$ 200\)/.test(texto), 'mensagem com modelo e preço base');
+  ok(/\*Sobre o valor:\* .*não altera o preço/.test(texto), 'mensagem com o resumo do que muda o preço');
   const link = texto.match(/\*Ver a prévia:\* (\S+)/)[1];
   ok(/#d=/.test(link), 'link da prévia com os dados (' + link.length + ' caracteres)');
   console.log('\n--- mensagem ---\n' + texto + '\n----------------');
@@ -156,10 +164,38 @@ async function fluxo(browser, ctxOpts, rotulo, celular) {
   ok(await p3.isChecked('#n-salao'), '?nicho=salao já vem selecionado');
   ok(await p3.frameLocator('#frame').locator('.site.m-direto.n-salao').count() === 1, '?modelo=direto aplicado');
 
+  /* "Meu segmento não está aqui": pede o ramo, mostra na prévia e na mensagem */
+  const p4 = await (await browser.newContext(ctxOpts)).newPage();
+  await p4.goto(BASE + '/');
+  await p4.waitForFunction(() => document.getElementById('frame').contentWindow.SIM);
+  await p4.click('#btnComecar');
+  await p4.fill('#buscaNicho', 'floricultura');
+  ok(await p4.isVisible('#semNicho'), 'busca sem resultado sugere "Meu segmento não está aqui"');
+  await p4.click('label[for="n-outro"]');
+  await p4.click('#btnProximo');
+  ok(await p4.isVisible('#qRamo .err'), 'pede "Qual é o seu ramo?"');
+  await p4.fill('#ramo', 'Floricultura');
+  await p4.waitForTimeout(300);
+  ok((await p4.frameLocator('#frame').locator('.hero .eyebrow, .hero .tag').first().innerText()).toLowerCase().includes('floricultura'), 'ramo aparece na prévia');
+  await p4.click('#btnProximo'); await p4.click('#btnProximo');
+  await p4.fill('#negocio', 'Flor de Lis');
+  for (let i = 0; i < 4; i++) await p4.click('#btnProximo');
+  await p4.fill('#nome', 'Teste');
+  const url4 = await capturarWhats(p4);
+  const t4 = decodeURIComponent(url4.split('?text=')[1]);
+  ok(t4.includes('*Segmento:* Outro: Floricultura'), 'ramo na mensagem do WhatsApp');
+  const l4 = t4.match(/\*Ver a prévia:\* (\S+)/)[1].replace(/^https?:\/\/[^/]+/, BASE);
+  const p5 = await (await browser.newContext(ctxOpts)).newPage();
+  await p5.goto(l4);
+  await p5.waitForFunction(() => document.getElementById('frame').contentWindow.SIM);
+  await p5.waitForTimeout(500);
+  ok((await p5.frameLocator('#frame').locator('.hero .eyebrow, .hero .tag').first().innerText()).toLowerCase().includes('floricultura'), 'ramo preservado no link da prévia');
+
   ok(erros.length === 0, 'sem erros de JavaScript ' + (erros.length ? JSON.stringify(erros) : ''));
   await ctx.close(); await ctx2.close();
 }
 
+const NICHOS_IDS = (await import('node:fs')).readFileSync(new URL('../js/nichos.js', import.meta.url), 'utf8').match(/^      id: "([a-z]+)",/gm).map(l => l.match(/"([a-z]+)"/)[1]);
 const browser = await chromium.launch();
 try {
   await fluxo(browser, { viewport: { width: 1440, height: 900 } }, 'pc', false);
@@ -171,17 +207,30 @@ try {
     const page = await browser.newPage({ viewport });
     const errosP = [];
     page.on('pageerror', e => errosP.push(e.message));
-    for (const n of ['salao', 'estetica', 'saude', 'advocacia', 'moveis', 'oficina', 'academia']) {
+    for (const n of NICHOS_IDS) {
       for (const m of ['institucional', 'direto']) {
         if (tela === 'cel' && m === 'direto') continue;
         await page.goto(`${BASE}/preview.html`);
         await page.addScriptTag({ path: new URL('../js/nichos.js', import.meta.url).pathname });
         await page.evaluate(([n, m]) => {
           const c = window.SIM_CONFIG, ni = c.nichos.find(x => x.id === n), ex = ni.exemplo;
-          SIM.render({ layout: c.modelos[m].layout, nichoId: n, visual: ni.visual[m], cor: ni.cores[0], negocio: ex.negocio, titulo: ex.titulo, subtitulo: ex.subtitulo, sobre: ex.sobre, servicos: ex.servicos, whats: '(11) 99999-9999', insta: '@seunegocio', endereco: 'Rua Exemplo, 123 – Centro', horario: ex.horario, acao: c.acoes.find(a => a.id === ni.acaoPadrao), destaques: ex.destaques, iconesServicos: ex.iconesServicos, iconeNicho: ni.icone, rotuloTopo: ex.rotuloTopo, pagina: ni.paginaInstitucional }, c.fontes);
+          const secoes = {}; Object.keys(c.secoesPadrao).forEach(k => { secoes[k] = Object.assign({}, c.secoesPadrao[k], (ni.secoes || {})[k]); });
+          SIM.render({ secoes, fotos: ni.fotos, layout: c.modelos[m].layout, nichoId: n, visual: ni.visual[m], cor: ni.cores[0], negocio: ex.negocio, titulo: ex.titulo, subtitulo: ex.subtitulo, sobre: ex.sobre, servicos: ex.servicos, whats: '(11) 99999-9999', insta: '@seunegocio', endereco: 'Rua Exemplo, 123 – Centro', horario: ex.horario, acao: c.acoes.find(a => a.id === ni.acaoPadrao), destaques: ex.destaques, iconesServicos: ex.iconesServicos, iconeNicho: ni.icone, rotuloTopo: ex.rotuloTopo, pagina: ni.paginaInstitucional }, c.fontes);
         }, [n, m]);
         await page.evaluate(() => document.fonts.ready);
         await page.waitForTimeout(700);
+        const lazy = await page.evaluate(() => ({ hero: document.querySelector('.ph-hero img') && document.querySelector('.ph-hero img').loading, resto: Array.from(document.querySelectorAll('.ph.foto:not(.ph-hero) img')).every(i => i.loading === 'lazy') }));
+        ok(lazy.hero === 'auto' && lazy.resto, `${n}/${m}/${tela}: topo carrega na hora e o resto com lazy loading`);
+        if (m === 'institucional') {
+          const tits = await page.evaluate(() => Array.from(document.querySelectorAll('h2')).map(h => h.textContent.trim().toLowerCase()));
+          const esperado = { advocacia: ['nosso escritório', 'agende uma reunião'], oficina: ['nossa estrutura', 'do diagnóstico à entrega do carro'], moveis: ['projetos entregues'], saude: ['agende sua consulta'], academia: ['nosso espaço'] }[n] || [];
+          ok(tits[0] === 'quem somos' && esperado.every(t => tits.includes(t)), `${n}/${tela}: títulos de seção do nicho ${esperado.join(', ')}`);
+        }
+        await page.evaluate(() => { SIM.revelarTudo(); });
+        await page.waitForFunction(() => Array.from(document.images).every(i => i.complete), null, { timeout: 15000 }).catch(() => {});
+        const fotos = await page.evaluate(() => { const l = Array.from(document.querySelectorAll('.ph.foto img')); return { total: l.length, ok: l.filter(i => i.naturalWidth > 0).length, selos: document.querySelectorAll('.ph.foto .selo').length }; });
+        ok(fotos.total > 0 && fotos.ok === fotos.total, `${n}/${m}/${tela}: fotos carregadas (${fotos.ok}/${fotos.total})`);
+        ok(fotos.selos === fotos.total, `${n}/${m}/${tela}: selo "Foto ilustrativa" em cada foto`);
         const sobra = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
         ok(sobra <= 0, `${n}/${m}/${tela}: sem rolagem horizontal (${sobra})`);
         if (m === 'institucional') {

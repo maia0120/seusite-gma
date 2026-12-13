@@ -20,9 +20,47 @@
   }
   function ic(n, c) { return window.icone(n, c); }
 
-  /* Bloco de foto vazio */
-  function foto(cls) {
-    return '<div class="ph ' + (cls || '') + '">' + ic('image') + '<span>Suas fotos serão enviadas pelo WhatsApp.</span></div>';
+  /* Foto ilustrativa do nicho (fotos em nichos.js). Se não houver foto
+     ou o arquivo não carregar, aparece o bloco vazio com o ícone. As
+     fotos fora do topo usam carregamento preguiçoso (loading="lazy"). */
+  var semFoto = {};
+  window.__semFoto = function (img) {
+    semFoto[img.getAttribute('src')] = 1;
+    img.parentNode.classList.add('sem');
+  };
+  // Títulos com palavras muito longas ou números extensos ganham fonte menor (evita quebra no meio da palavra).
+  function classeTam(texto, curta, longa) {
+    var maior = String(texto || '').split(/\s+/).reduce(function (m, w) { return Math.max(m, w.length); }, 0);
+    return maior >= longa ? ' class="muito-longa"' : maior >= curta ? ' class="longa"' : '';
+  }
+  function foto(cls, src, topo) {
+    var vazio = ic('image') + '<span>Suas fotos serão enviadas pelo WhatsApp.</span>';
+    if (!src || semFoto[src]) return '<div class="ph ' + (cls || '') + '">' + vazio + '</div>';
+    return '<div class="ph foto ' + (cls || '') + '"><img src="' + esc(src) + '" alt="" ' +
+      (topo ? 'fetchpriority="high"' : 'loading="lazy"') + ' onerror="__semFoto(this)">' +
+      '<small class="selo">Foto ilustrativa</small>' + vazio + '</div>';
+  }
+  function fotosDe(d) {
+    var f = d.fotos || {};
+    return { hero: f.hero, sobre: f.sobre, servicos: f.servicos || [], galeria: f.galeria || [] };
+  }
+  function item(lista, i) { return lista.length ? lista[i % lista.length] : ''; }
+
+  /* Títulos das seções (nichos.js > secoes, com o padrão em secoesPadrao) */
+  function secao(d, k) {
+    var s = (d.secoes && d.secoes[k]) || {};
+    var padrao = {
+      sobre: { eyebrow: 'Sobre nós', titulo: 'Quem somos' },
+      servicos: { eyebrow: 'Serviços', titulo: 'O que fazemos por você', texto: '', curto: 'Serviços' },
+      processo: { eyebrow: 'Como funciona', titulo: 'Como funciona o atendimento', texto: '' },
+      depoimentos: { eyebrow: 'Depoimentos', titulo: 'Quem conhece, recomenda' },
+      galeria: { eyebrow: 'Galeria', titulo: 'Galeria', texto: '' },
+      faq: { eyebrow: 'Dúvidas', titulo: 'Perguntas frequentes', texto: '' },
+      contato: { eyebrow: 'Contato', titulo: 'Fale com a gente' }
+    }[k] || {};
+    var r = {};
+    Object.keys(padrao).concat(Object.keys(s)).forEach(function (c) { r[c] = s[c] != null ? s[c] : padrao[c]; });
+    return r;
   }
 
   /* Título com as últimas palavras em itálico (modelos refinados) */
@@ -73,7 +111,9 @@
   }
 
   LAYOUTS.institucional = function (d) {
-    var a = d.acao, pg = d.pagina || {}, ano = new Date().getFullYear();
+    var a = d.acao, pg = d.pagina || {}, ano = new Date().getFullYear(), F = fotosDe(d);
+    var sSobre = secao(d, 'sobre'), sServ = secao(d, 'servicos'), sProc = secao(d, 'processo'), sDepo = secao(d, 'depoimentos'),
+      sGal = secao(d, 'galeria'), sFaq = secao(d, 'faq'), sCont = secao(d, 'contato');
     var links = [['sobre', 'Sobre'], ['servicos', 'Serviços'], ['processo', 'Como funciona'], ['depoimentos', 'Depoimentos'], ['contato', 'Contato']];
     var menu = links.map(function (l) { return '<a href="#' + l[0] + '">' + l[1] + '</a>'; }).join('');
     var btAcao = function (cls) { return '<a class="bt bt-cor ' + (cls || '') + '" href="' + hrefAcao(a) + '">' + ic(a.icone) + '<span>' + esc(a.botao) + '</span></a>'; };
@@ -90,7 +130,7 @@
     var servs = d.servicos.map(function (s, i) {
       var icn = d.iconesServicos[i % d.iconesServicos.length];
       return '<article class="card rv" style="--i:' + (i % 3) + '">' +
-        '<div class="card-img">' + foto('ph-card') + '<span class="card-ic">' + ic(icn) + '</span></div>' +
+        '<div class="card-img">' + foto('ph-card', item(F.servicos, i)) + '<span class="card-ic">' + ic(icn) + '</span></div>' +
         '<div class="card-tx"><h3>' + esc(s.nome || 'Serviço') + '</h3>' +
         (s.desc ? '<p>' + esc(s.desc) + '</p>' : '') +
         '<div class="card-fim">' + (s.preco ? '<span class="preco">' + esc(s.preco) + '</span>' : '<span class="preco preco-sob">Sob consulta</span>') +
@@ -102,6 +142,8 @@
       return '<li class="rv" style="--i:' + i + '"><span class="passo-n">' + String(i + 1).padStart(2, '0') + '</span><h3>' + esc(x.titulo) + '</h3><p>' + esc(x.texto) + '</p></li>';
     }).join('');
 
+    var maiorNum = (pg.numeros || []).reduce(function (m, x) { return Math.max(m, String(x.valor || '').length); }, 0);
+    var tamNums = maiorNum > 11 ? ' muito-longa' : maiorNum > 7 ? ' longa' : '';
     var nums = (pg.numeros || []).map(function (x, i) {
       return '<li class="rv" style="--i:' + i + '"><b>' + esc(x.valor) + '</b><span>' + esc(x.rotulo) + '</span></li>';
     }).join('');
@@ -113,8 +155,8 @@
         '<span class="exemplo">Depoimento de exemplo</span></figure>';
     }).join('');
 
-    var gal = '';
-    for (var g = 0; g < 7; g++) gal += foto('ph-g' + g);
+    var gal = '', fotosGal = F.galeria.concat(F.servicos);
+    for (var g = 0; g < 7; g++) gal += foto('ph-g' + g, item(fotosGal, g));
 
     var faq = (pg.perguntas || []).map(function (x, i) {
       return '<details class="faq-it" data-i="' + i + '"><summary><span>' + esc(x.pergunta) + '</span><i>' + ic('plus') + '</i></summary><div class="faq-r"><p>' + esc(x.resposta) + '</p></div></details>';
@@ -143,11 +185,11 @@
       '<section class="hero" id="topo"><div class="wrap hero-in">' +
         '<div class="hero-tx rv">' +
           '<p class="eyebrow"><span class="traco"></span>' + esc(d.rotuloTopo) + '</p>' +
-          '<h1>' + tituloRico(d.titulo, d.visual.tituloItalico) + '</h1>' +
+          '<h1' + classeTam(d.titulo, 12, 15) + '>' + tituloRico(d.titulo, d.visual.tituloItalico) + '</h1>' +
           '<p class="lead">' + esc(d.subtitulo) + '</p>' +
           '<div class="ctas">' + btAcao('bt-lg') + '<a class="bt bt-line bt-lg" href="#servicos"><span>Conheça os serviços</span></a></div>' +
         '</div>' +
-        '<div class="hero-img rv" style="--i:1">' + foto('ph-hero') +
+        '<div class="hero-img rv" style="--i:1">' + foto('ph-hero', F.hero, true) +
           '<div class="hero-card"><span class="ic-box">' + ic('clock') + '</span><span><small>Horário</small><b>' + esc(d.horario) + '</b></span></div>' +
         '</div>' +
       '</div>' +
@@ -155,8 +197,8 @@
 
       /* SOBRE */
       '<section class="sec sobre" id="sobre"><div class="wrap sobre-in">' +
-        '<div class="sobre-imgs rv">' + foto('ph-sobre') + foto('ph-sobre2') + '</div>' +
-        '<div class="sobre-tx">' + cab('Sobre nós', 'Conheça ' + esc(d.negocio), '') +
+        '<div class="sobre-imgs rv">' + foto('ph-sobre', F.sobre) + foto('ph-sobre2', item(F.galeria, 0)) + '</div>' +
+        '<div class="sobre-tx">' + cab(d.negocio, esc(sSobre.titulo), '') +
           '<p class="tx rv">' + esc(d.sobre) + '</p>' +
           '<ul class="difs rv">' + difs + '</ul>' +
         '</div>' +
@@ -164,34 +206,34 @@
 
       /* SERVIÇOS */
       '<section class="sec servicos" id="servicos"><div class="wrap">' +
-        cab('Serviços', 'O que fazemos por você', 'Conheça os principais serviços e fale com a gente para saber mais.', true) +
+        cab(sServ.eyebrow, esc(sServ.titulo), sServ.texto, true) +
         '<div class="cards">' + servs + '</div>' +
       '</div></section>' +
 
       /* COMO FUNCIONA */
       '<section class="sec processo" id="processo"><div class="wrap">' +
-        cab('Como funciona', 'Do primeiro contato ao resultado', 'Um atendimento organizado, claro e sem surpresas em cada etapa.', true) +
+        cab(sProc.eyebrow, esc(sProc.titulo), sProc.texto, true) +
         '<ol class="passos">' + passos + '</ol>' +
       '</div></section>' +
 
       /* NÚMEROS */
-      '<section class="numeros"><div class="wrap"><ul>' + nums + '</ul></div></section>' +
+      '<section class="numeros' + tamNums + '"><div class="wrap"><ul>' + nums + '</ul></div></section>' +
 
       /* DEPOIMENTOS */
       '<section class="sec depoimentos" id="depoimentos"><div class="wrap">' +
-        cab('Depoimentos', 'Quem conhece, recomenda', '', true) +
+        cab(sDepo.eyebrow, esc(sDepo.titulo), sDepo.texto, true) +
         '<div class="depos">' + depo + '</div>' +
       '</div></section>' +
 
       /* GALERIA */
       '<section class="sec galeria" id="galeria"><div class="wrap">' +
-        cab('Galeria', 'Nossos trabalhos', '', true) +
+        cab(sGal.eyebrow, esc(sGal.titulo), sGal.texto, true) +
         '<div class="gal rv">' + gal + '</div>' +
       '</div></section>' +
 
       /* PERGUNTAS FREQUENTES */
       '<section class="sec faq" id="faq"><div class="wrap faq-in">' +
-        '<div>' + cab('Dúvidas', 'Perguntas frequentes', 'Não encontrou o que procurava? Fale com a gente, respondemos rapidinho.') +
+        '<div>' + cab(sFaq.eyebrow, esc(sFaq.titulo), sFaq.texto) +
           '<a class="bt bt-line rv" href="#acao">' + ic('whatsapp') + '<span>Tirar uma dúvida</span></a></div>' +
         '<div class="faq-lista rv">' + faq + '</div>' +
       '</div></section>' +
@@ -204,7 +246,7 @@
 
       /* CONTATO */
       '<section class="sec contato" id="contato"><div class="wrap">' +
-        cab('Contato', 'Venha nos visitar', '', false) +
+        cab(sCont.eyebrow, esc(sCont.titulo), sCont.texto, false) +
         '<div class="contato-in">' +
           '<ul class="infos rv">' + infos(d) + '</ul>' +
           '<div class="mapa rv">' + ic('pin') + '<b>Área reservada para o mapa</b><span>' + esc(d.endereco) + '</span></div>' +
@@ -228,7 +270,7 @@
      MODELO DIRETO · simples, objetivo, WhatsApp em destaque
      ------------------------------------------------------------------- */
   LAYOUTS.direto = function (d) {
-    var a = d.acao;
+    var a = d.acao, F = fotosDe(d);
     var ehWhats = a.id === 'whatsapp';
     var servs = d.servicos.map(function (s, i) {
       var icn = d.iconesServicos[i % d.iconesServicos.length];
@@ -241,7 +283,7 @@
       '</article>';
     }).join('');
     var gal = '';
-    for (var g = 0; g < 4; g++) gal += foto('ph-g' + g);
+    for (var g = 0; g < 4; g++) gal += foto('ph-g' + g, item(F.galeria, g));
     var dest = d.destaques.map(function (t) { return '<li>' + ic('check') + esc(t) + '</li>'; }).join('');
 
     return '' +
@@ -253,27 +295,27 @@
       '<section class="hero" id="topo"><div class="wrap hero-in">' +
         '<div class="hero-tx">' +
           '<p class="tag">' + ic(d.iconeNicho) + esc(d.rotuloTopo) + '</p>' +
-          '<h1>' + esc(d.titulo) + '</h1>' +
+          '<h1' + classeTam(d.titulo, 12, 15) + '>' + esc(d.titulo) + '</h1>' +
           '<p class="lead">' + esc(d.subtitulo) + '</p>' +
           '<div class="ctas"><a class="bt bt-cor bt-xl" href="' + hrefAcao(a) + '">' + ic(a.icone) + esc(a.botao) + '</a>' +
           (ehWhats ? '' : '<a class="bt bt-line bt-xl" href="#acao">' + ic('whatsapp') + 'WhatsApp</a>') + '</div>' +
           '<ul class="mini"><li>' + ic('clock') + esc(d.horario) + '</li><li>' + ic('pin') + esc(d.endereco) + '</li></ul>' +
         '</div>' +
-        '<div class="hero-img">' + foto('ph-hero') + '</div>' +
+        '<div class="hero-img">' + foto('ph-hero', F.hero, true) + '</div>' +
       '</div></section>' +
 
       '<section class="sec servicos" id="servicos"><div class="wrap">' +
-        '<h2>Serviços</h2>' +
+        '<h2>' + esc(secao(d, 'servicos').curto) + '</h2>' +
         '<div class="lista">' + servs + '</div>' +
       '</div></section>' +
 
       '<section class="sec sobre" id="sobre"><div class="wrap"><div class="sobre-box">' +
-        '<h2>Sobre nós</h2><p class="tx">' + esc(d.sobre) + '</p>' +
+        '<h2>' + esc(secao(d, 'sobre').titulo) + '</h2><p class="tx">' + esc(d.sobre) + '</p>' +
         '<ul class="dest">' + dest + '</ul>' +
       '</div></div></section>' +
 
       '<section class="sec galeria" id="galeria"><div class="wrap">' +
-        '<h2>Fotos</h2><div class="gal">' + gal + '</div>' +
+        '<h2>' + esc(secao(d, 'galeria').titulo) + '</h2><div class="gal">' + gal + '</div>' +
       '</div></section>' +
 
       '<section class="faixa" id="contato"><div class="wrap faixa-in">' +
@@ -419,6 +461,7 @@
     revelarTudo: function () {
       todosVisiveis = true;
       Array.prototype.forEach.call(document.querySelectorAll('.rv'), function (el) { el.classList.add('vis'); });
+      Array.prototype.forEach.call(document.querySelectorAll('img[loading=lazy]'), function (el) { el.loading = 'eager'; });
     }
   };
 
