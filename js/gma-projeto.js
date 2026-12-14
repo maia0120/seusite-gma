@@ -44,7 +44,7 @@
     whatsappLegivel: '(11) 99382-8372',
     textos: {
       monto: 'Você monta no simulador, vendo a prévia na hora, e me envia. Eu deixo tudo pronto a partir do que você montou.',
-      gabriel: 'Você me conta o essencial e eu cuido de textos, estrutura, visual e escolhas. A revisão está inclusa: ajustamos tudo o que já faz parte do projeto (textos, cores, fotos, informações). Se quiser acrescentar coisas novas, como mais páginas, seções ou funcionalidades, o valor muda e eu te passo o orçamento antes.',
+      gabriel: 'Você responde um briefing rápido com o essencial e eu cuido de textos, estrutura, visual e escolhas. A revisão está inclusa: ajustamos tudo o que já faz parte do projeto (textos, cores, fotos, informações). Se quiser acrescentar coisas novas, como mais páginas, seções ou funcionalidades, o valor muda e eu te passo o orçamento antes.',
       lembreteRevisao: 'Revisão inclusa: ajustes no que já faz parte do projeto não mudam o preço. Novas páginas, seções ou funcionalidades são orçadas à parte.',
       lembreteFotos: 'Mande suas fotos e sua logo aqui na conversa'
     }
@@ -155,47 +155,70 @@
      Campos (as chaves são as mesmas em "respostas" nos dois projetos)
      ------------------------------------------------------------------ */
   var CAMPOS = {
+    /* Sobre o negócio (vale para o site e para o cardápio) */
     negocio:   { rotulo: 'Nome do negócio', tipo: 'texto', obrig: true, max: 60, auto: 'organization' },
     ramo:      { rotulo: 'Ramo do negócio', tipo: 'texto', obrig: true, max: 60, ph: 'Ex.: confeitaria, salão de beleza, oficina' },
     cidade:    { rotulo: 'Cidade', tipo: 'texto', max: 60, ph: 'Ex.: Carapicuíba/SP' },
     whats:     { rotulo: 'WhatsApp do negócio', tipo: 'tel', obrig: true },
     insta:     { rotulo: 'Instagram', tipo: 'texto', max: 40, ph: '@seunegocio' },
-    endereco:  { rotulo: 'Endereço', tipo: 'texto', max: 120, ph: 'Rua, número – bairro, cidade', auto: 'street-address' },
+    endereco:  { rotulo: 'Endereço', tipo: 'texto', max: 120, ph: 'Rua, número – bairro, cidade', dica: 'Opcional. Deixe em branco se atende só online ou em domicílio.', auto: 'street-address' },
     horarios:  { rotulo: 'Horários de funcionamento', tipo: 'horas', dica: 'Pelo horário de Brasília.' },
-    logoFotos: { rotulo: 'Tem logo e fotos?', tipo: 'escolha', opcoes: ['Sim', 'Algumas', 'Não'] },
-    servicos:  { rotulo: 'Principais serviços ou produtos', tipo: 'area', obrig: true, max: 800, dica: 'Pode ser uma lista simples, do jeito que você fala com os clientes.', ph: 'Ex.: corte feminino, coloração, escova, manicure' },
+    sobre:     { rotulo: 'Conte um pouco sobre o seu negócio', tipo: 'area', obrig: true, max: 800, dica: 'Duas ou três frases bastam: há quanto tempo existe, quem está à frente, como você trabalha.', ph: 'Ex.: Faço bolos e doces caseiros há 6 anos, tudo feito por mim, com receitas de família.' },
+    diferencial:{ rotulo: 'Por que os clientes escolhem você?', tipo: 'area', max: 400, dica: 'Opcional. O que você faz de diferente ou melhor.', ph: 'Ex.: atendimento rápido, ingredientes naturais, preço justo' },
+    publico:   { rotulo: 'Quem são os seus clientes?', tipo: 'texto', max: 160, dica: 'Opcional.', ph: 'Ex.: famílias do bairro, noivas, empresas da região' },
+    logoFotos: { rotulo: 'Você já tem logo e fotos?', tipo: 'escolha', opcoes: ['Tenho logo e fotos', 'Só a logo', 'Só fotos', 'Ainda não tenho'] },
+
+    /* Site */
+    objetivo:  { rotulo: 'O que você mais quer que o visitante faça?', tipo: 'escolha', obrig: true, opcoes: ['Chamar no WhatsApp', 'Pedir um orçamento', 'Agendar um horário', 'Visitar o local', 'Conhecer o meu trabalho'] },
+    servicos:  { rotulo: 'Principais serviços ou produtos', tipo: 'area', obrig: true, max: 800, dica: 'Uma lista simples, do jeito que você fala com os clientes. Se quiser, coloque preço ou uma frase sobre cada um.', ph: 'Ex.: corte feminino, coloração, escova, manicure' },
+    tom:       { rotulo: 'Como o site deve falar com o cliente?', tipo: 'escolha', opcoes: ['Mais formal', 'Próximo e descontraído', 'Pode escolher por mim'] },
     estilo:    { rotulo: 'Estilo preferido', tipo: 'escolha', opcoes: [{ id: 'institucional', rotulo: 'Institucional', dica: 'sofisticado e completo' }, { id: 'direto', rotulo: 'Direto', dica: 'simples, com o WhatsApp em destaque' }, { id: 'escolher', rotulo: 'Pode escolher por mim' }] },
     cores:     { rotulo: 'Cores preferidas', tipo: 'cores', max: 80, ph: 'Ex.: verde-escuro e dourado' },
     referencia:{ rotulo: 'Algum site que você gosta como referência?', tipo: 'texto', max: 200, dica: 'Opcional. Cole o link ou escreva o nome.' },
-    obsSite:   { rotulo: 'Observações sobre o site', tipo: 'area', max: 600, dica: 'Opcional.' },
-    produtos:  { rotulo: 'Produtos e preços', tipo: 'produtos', max: 3000, dica: 'Cole a sua lista, um produto por linha. Ex.: Brigadeiro - 3,50', ph: 'Brigadeiro - 3,50\nBolo de pote - 12,00\nTorta de limão (fatia) - 9,00' },
-    entrega:   { rotulo: 'Como você entrega?', tipo: 'escolha', obrig: true, opcoes: [{ id: 'retirada', rotulo: 'Só retirada' }, { id: 'combinar', rotulo: 'Entrega a combinar' }, { id: 'bairro', rotulo: 'Taxa por bairro' }] },
-    encomendas:{ rotulo: 'Faz encomendas?', tipo: 'encomendas' },
-    obsCardapio:{ rotulo: 'Observações sobre o cardápio', tipo: 'area', max: 600, dica: 'Opcional.' },
+    dominio:   { rotulo: 'Já tem um endereço próprio (domínio)?', tipo: 'escolha', dica: 'Ex.: seunegocio.com.br', opcoes: ['Já tenho', 'Ainda não, quero ajuda', 'Não sei o que é'] },
+    obsSite:   { rotulo: 'Mais alguma coisa sobre o site?', tipo: 'area', max: 600, dica: 'Opcional. Ex.: depoimentos de clientes, perguntas frequentes, algo que não pode faltar.' },
+
+    /* Cardápio */
+    produtos:  { rotulo: 'Produtos e preços', tipo: 'produtos', max: 3000, dica: 'Cole a sua lista, um produto por linha. Se tiver categorias, escreva o nome da categoria numa linha antes.', ph: 'BOLOS\nBolo de pote - 12,00\nFatia de torta de limão - 9,00\nDOCINHOS\nBrigadeiro - 3,50' },
+    opcoes:    { rotulo: 'Algum produto tem opções?', tipo: 'area', max: 600, dica: 'Opcional. Tamanhos, sabores, adicionais (com o preço extra, se tiver).', ph: 'Ex.: Açaí 300 ml, 500 ml e 700 ml; adicionais: leite em pó +2,00, Nutella +4,00' },
+    destaques: { rotulo: 'Quais são os mais pedidos?', tipo: 'texto', max: 200, dica: 'Opcional. Eles ganham destaque no cardápio.' },
+    entrega:   { rotulo: 'Como o cliente recebe o pedido?', tipo: 'escolha', obrig: true, opcoes: [{ id: 'retirada', rotulo: 'Só retirada' }, { id: 'combinar', rotulo: 'Entrega a combinar' }, { id: 'bairro', rotulo: 'Entrega com taxa por bairro' }] },
+    taxas:     { rotulo: 'Bairros e taxas de entrega', tipo: 'area', max: 800, se: ['entrega', 'bairro'], dica: 'Um bairro por linha.', ph: 'Centro - 5,00\nVila Nova - 7,00' },
+    pagamento: { rotulo: 'Formas de pagamento', tipo: 'multi', max: 120, opcoes: ['Pix', 'Cartão de crédito', 'Cartão de débito', 'Dinheiro', 'Vale-refeição'] },
+    minimo:    { rotulo: 'Tem pedido mínimo?', tipo: 'texto', max: 40, dica: 'Opcional.', ph: 'Ex.: R$ 30,00' },
+    encomendas:{ rotulo: 'Trabalha com encomendas?', tipo: 'encomendas' },
+    obsCardapio:{ rotulo: 'Mais alguma coisa sobre o cardápio?', tipo: 'area', max: 600, dica: 'Opcional. Ex.: produtos que acabam rápido, dias com cardápio diferente.' },
+
     nome:      { rotulo: 'Seu nome', tipo: 'texto', obrig: true, max: 60, auto: 'name' }
   };
   var ANTECEDENCIAS = [0, 1, 2, 3, 5, 7];
 
-  /* Monta as seções do formulário.
+  /* Monta as seções do briefing.
      o.comum: 'site' (só site), 'cardapio' (só cardápio), 'ambos' ou '' (dados já vieram do site)
      o.site / o.cardapio: incluir a parte específica de cada serviço */
   function plano(o) {
     var s = [];
     if (o.comum) {
-      var c = ['negocio', 'ramo'];
-      if (o.comum === 'site') c = c.concat(['cidade', 'whats', 'insta']);
-      else c = c.concat(['whats', 'insta', 'endereco', 'horarios']).concat(o.comum === 'ambos' ? ['logoFotos'] : []);
-      s.push({ id: 'comum', titulo: 'Sobre o seu negócio', nota: o.comum === 'ambos' ? 'Estes dados valem para o site e para o cardápio: você responde uma vez só.' : '', campos: c });
+      var c = ['negocio', 'ramo', 'cidade', 'whats', 'insta', 'endereco'];
+      if (o.comum !== 'site') c.push('horarios');
+      c.push('sobre');
+      if (o.comum !== 'cardapio') c = c.concat(['diferencial', 'publico']);
+      c.push('logoFotos');
+      s.push({ id: 'comum', titulo: 'Sobre o seu negócio', nota: o.comum === 'ambos' ? 'Estas respostas valem para o site e para o cardápio: você responde uma vez só.' : '', campos: c });
     }
-    if (o.site) s.push({ id: 'site', titulo: 'Sobre o seu site', campos: ['servicos', 'estilo', 'cores'].concat(o.comum === 'site' ? ['logoFotos'] : []).concat(['referencia', 'obsSite']) });
-    if (o.cardapio) s.push({ id: 'cardapio', titulo: 'Sobre o seu cardápio', campos: ['produtos', 'entrega', 'encomendas', 'obsCardapio'] });
+    if (o.site) s.push({ id: 'site', titulo: 'Sobre o seu site', campos: ['objetivo', 'servicos', 'tom', 'estilo', 'cores', 'referencia', 'dominio', 'obsSite'] });
+    if (o.cardapio) s.push({ id: 'cardapio', titulo: 'Sobre o seu cardápio', campos: ['produtos', 'opcoes', 'destaques', 'entrega', 'taxas', 'pagamento', 'minimo', 'encomendas', 'obsCardapio'] });
     return s;
   }
+  /* Campo que só vale conforme outra resposta (ex.: taxas só com entrega por bairro) */
+  function campoAtivo(k, r) { var se = CAMPOS[k] && CAMPOS[k].se; return !se || r[se[0]] === se[1]; }
 
   function respostasVazias() {
-    return { negocio: '', ramo: '', cidade: '', whats: '', insta: '', endereco: '', horarios: horariosPadrao(), logoFotos: '',
-      servicos: '', estilo: '', cores: '', coresEscolher: false, referencia: '', obsSite: '',
-      produtos: '', produtosFoto: false, entrega: '', encomendas: '', antecedencia: 2, obsCardapio: '', nome: '' };
+    return { negocio: '', ramo: '', cidade: '', whats: '', insta: '', endereco: '', horarios: horariosPadrao(),
+      sobre: '', diferencial: '', publico: '', logoFotos: '',
+      objetivo: '', servicos: '', tom: '', estilo: '', cores: '', coresEscolher: false, referencia: '', dominio: '', obsSite: '',
+      produtos: '', produtosFoto: false, opcoes: '', destaques: '', entrega: '', taxas: '', pagamento: '', minimo: '',
+      encomendas: '', antecedencia: 2, obsCardapio: '', nome: '' };
   }
   function normalizarRespostas(r) {
     var v = respostasVazias(), o = r || {};
@@ -228,7 +251,7 @@
     var c = CAMPOS[k], id = pref + k, v = r[k], req = c.obrig ? ' <span class="req">*</span>' : '';
     var dica = c.dica ? '<span class="hint">' + esc(c.dica) + '</span>' : '';
     var err = '<p class="err">' + (k === 'whats' ? 'Preencha um WhatsApp com DDD.' : k === 'produtos' ? 'Cole a lista de produtos ou marque que vai mandar uma foto.' : c.tipo === 'escolha' ? 'Escolha uma opção.' : 'Preencha este campo.') + '</p>';
-    var h = '<div class="q gp-q" data-gp-q="' + k + '">';
+    var h = '<div class="q gp-q" data-gp-q="' + k + '"' + (c.se ? ' data-gp-se="' + c.se[0] + ':' + c.se[1] + '"' + (campoAtivo(k, r) ? '' : ' hidden') : '') + '>';
     if (c.tipo === 'texto' || c.tipo === 'tel') {
       h += '<label class="lbl" for="' + id + '">' + esc(c.rotulo) + req + dica + '</label>' +
         '<input class="field" id="' + id + '" data-gp="' + k + '"' + (c.tipo === 'tel' ? ' type="tel" inputmode="tel" placeholder="(11) 99999-9999" maxlength="16"' : ' maxlength="' + c.max + '"') +
@@ -239,6 +262,11 @@
       h += '<span class="lbl">' + esc(c.rotulo) + req + dica + '</span><div class="chips">' + c.opcoes.map(function (o, i) {
         var ov = typeof o === 'string' ? o : o.id, rot = typeof o === 'string' ? o : o.rotulo;
         return '<input type="radio" name="' + id + '" id="' + id + i + '" value="' + esc(ov) + '" data-gp="' + k + '"' + (v === ov ? ' checked' : '') + '><label for="' + id + i + '">' + esc(rot) + (o.dica ? '<small class="gp-chip-dica">' + esc(o.dica) + '</small>' : '') + '</label>';
+      }).join('') + '</div>';
+    } else if (c.tipo === 'multi') {
+      var marcados = String(v || '').split(', ');
+      h += '<span class="lbl">' + esc(c.rotulo) + req + '<span class="hint">Marque todas que aceita.</span></span><div class="chips">' + c.opcoes.map(function (o, i) {
+        return '<input type="checkbox" id="' + id + i + '" value="' + esc(o) + '" data-gp="' + k + '" data-gp-multi' + (marcados.indexOf(o) > -1 ? ' checked' : '') + '><label for="' + id + i + '">' + esc(o) + '</label>';
       }).join('') + '</div>';
     } else if (c.tipo === 'cores') {
       h += '<label class="lbl" for="' + id + '">' + esc(c.rotulo) + dica + '</label><input class="field" id="' + id + '" data-gp="cores" maxlength="' + c.max + '" placeholder="' + esc(c.ph) + '" value="' + esc(v) + '"' + (r.coresEscolher ? ' disabled' : '') + '>' +
@@ -268,7 +296,11 @@
   function lerCampo(t, r) {
     if (lerHora(t, r.horarios)) return 'horarios';
     var k = t.dataset && t.dataset.gp; if (!k) return '';
-    if (t.type === 'checkbox') r[k] = t.checked;
+    if (t.dataset.gpMulti != null) {
+      var grupo = t.closest('.gp-q');
+      r[k] = Array.prototype.filter.call(grupo.querySelectorAll('[data-gp-multi]'), function (x) { return x.checked; }).map(function (x) { return x.value; }).join(', ');
+    }
+    else if (t.type === 'checkbox') r[k] = t.checked;
     else if (t.type === 'radio') { if (!t.checked) return ''; r[k] = t.value; }
     else if (k === 'whats') { t.value = mascaraTel(t.value); r[k] = t.value; }
     else if (k === 'antecedencia') r[k] = +t.value;
@@ -277,6 +309,8 @@
     if (k === 'coresEscolher') { var cf = q && q.querySelector('[data-gp="cores"]'); if (cf) cf.disabled = r[k]; }
     if (k === 'produtosFoto' && q) q.classList.remove('bad');
     if (k === 'encomendas' && q) { var a = q.querySelector('.gp-antec'); if (a) a.hidden = r[k] !== 'sim'; }
+    var raiz = t.closest('form') || document;
+    Array.prototype.forEach.call(raiz.querySelectorAll('[data-gp-se^="' + k + ':"]'), function (el) { el.hidden = el.dataset.gpSe.split(':')[1] !== r[k]; });
     return k;
   }
   function formatarInsta(r) { if (r.insta && r.insta.trim()) r.insta = '@' + r.insta.trim().replace(/^@+/, '').replace(/\s+/g, ''); }
@@ -286,6 +320,7 @@
     secoes.forEach(function (s) {
       s.campos.forEach(function (k) {
         var c = CAMPOS[k], vazio = false;
+        if (!campoAtivo(k, r)) return;
         if (k === 'whats') vazio = !telOk(r.whats);
         else if (k === 'produtos') vazio = !String(r.produtos || '').trim() && !r.produtosFoto;
         else if (c.obrig) vazio = !String(r[k] || '').trim();
@@ -314,7 +349,7 @@
   }
   function resumoRespostas(secoes, r) {
     return secoes.map(function (s) {
-      return { titulo: s.titulo, linhas: s.campos.map(function (k) { return [CAMPOS[k].rotulo, String(valorTexto(k, r) || '').trim()]; }).filter(function (l) { return l[1]; }) };
+      return { titulo: s.titulo, linhas: s.campos.filter(function (k) { return campoAtivo(k, r); }).map(function (k) { return [CAMPOS[k].rotulo, String(valorTexto(k, r) || '').trim()]; }).filter(function (l) { return l[1]; }) };
     }).filter(function (s) { return s.linhas.length; });
   }
   function htmlRespostas(secoes, r) {
@@ -342,7 +377,7 @@
         '<p class="gp-cam-tit"><b>Quero que o Gabriel faça do zero</b></p>' +
         '<p class="gp-cam-tx">' + esc(CONFIG.textos.gabriel) + '</p>' +
         (o.precoGabriel ? '<p class="gp-cam-preco">A partir de <b>' + reais(o.precoGabriel) + '</b>' + (dif ? '<small>+ ' + reais(dif) + ' de montagem pela GMA</small>' : '') + '</p>' : '') +
-        '<button class="btn btn-line" type="button" id="' + o.idGabriel + '">' + esc(o.rotGabriel || 'Responder o formulário') + '</button>' +
+        '<button class="btn btn-line" type="button" id="' + o.idGabriel + '">' + esc(o.rotGabriel || 'Responder o briefing') + '</button>' +
       '</div>' +
     '</div>';
   }

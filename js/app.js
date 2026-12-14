@@ -700,6 +700,8 @@
     if (e.target.name !== 'cardCaminho') return;
     cardCaminho = e.target.value; $('#qCardCaminho').classList.remove('bad');
     atualizarCardCaminho(); salvarForm();
+    /* Os dois feitos pelo Gabriel: segue direto para o briefing único (no simulador de cardápio) */
+    if (cardCaminho === 'gabriel') setTimeout(function () { if (cardCaminho === 'gabriel') location.href = $('#lnkUnico').href; }, 900);
   });
   $('#lnkUnico').addEventListener('click', function () { salvarForm(); this.href = GP.endereco('cardapio') + '?combo=gabriel#r=' + GP.codificar(GP.compactarRespostas(R)); });
   $('#btnFormVoltar').innerHTML = ic('back') + 'Voltar';
