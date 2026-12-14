@@ -14,7 +14,12 @@ window.SITE_PRECOS = {
     direto: 200
   },
 
-  /* "Quero que o Gabriel faça do zero": somado ao preço do modelo.
-     Sem estilo escolhido ("Pode escolher por mim"), soma ao modelo mais barato. */
-  montagemGMA: 150
+  /* "Quero que o Gabriel faça do zero": somado ao preço do modelo, um valor
+     para cada modelo (Direto 200 + 100 = 300; Institucional 300 + 150 = 450).
+     Sem estilo escolhido ("Pode escolher por mim"), vale o modelo mais barato.
+     Também aceita um número só, se a montagem for igual para os dois. */
+  montagemGMA: {
+    institucional: 150,
+    direto: 100
+  }
 };

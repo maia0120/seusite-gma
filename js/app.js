@@ -565,7 +565,7 @@
     return s;
   }
   function montarCaminhos() {
-    var menor = GS.menorPreco(), mont = (window.SITE_PRECOS || {}).montagemGMA || 0;
+    var menor = GS.menorPreco(), mont = GS.montagem('');
     $('#caminhos').innerHTML = GP.htmlCaminhos({ servico: 'site', precoMonto: menor, precoGabriel: menor ? menor + mont : 0, montagem: mont,
       idMonto: 'btnComecar', idGabriel: 'btnGabriel', rotMonto: 'Montar o meu site', rotGabriel: 'Quero que o Gabriel faça' });
   }

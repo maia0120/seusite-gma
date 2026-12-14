@@ -147,6 +147,18 @@
     var v = Object.keys(P().modelos || {}).map(function (k) { return P().modelos[k]; }).filter(Boolean);
     return v.length ? Math.min.apply(null, v) : 0;
   }
+  /* Modelo mais barato (usado quando a pessoa deixa o Gabriel escolher) */
+  function modeloMaisBarato() {
+    var m = P().modelos || {}, ids = Object.keys(m).filter(function (k) { return m[k]; });
+    ids.sort(function (a, b) { return m[a] - m[b]; });
+    return ids[0] || '';
+  }
+  /* Montagem pela GMA: um valor só (número) ou um valor por modelo ({ direto: 100, ... }) */
+  function montagem(id) {
+    var v = P().montagemGMA;
+    if (typeof v === 'number') return v;
+    return (v || {})[id || modeloMaisBarato()] || 0;
+  }
   /* Item da revisão (formato do GMAProjeto) para o site montado pela pessoa */
   function itemMonto(st, CFG) {
     var n = nichoDe(st, CFG), m = modeloDe(st, CFG, n), pr = precoModelo(m);
@@ -155,7 +167,7 @@
   /* Item da revisão para o site feito pelo Gabriel (estilo do formulário) */
   function itemGabriel(estilo, CFG) {
     var mod = CFG && CFG.modelos && CFG.modelos[estilo];
-    var base = mod ? precoModelo(estilo) : menorPreco(), mont = P().montagemGMA || 0;
+    var base = mod ? precoModelo(estilo) : menorPreco(), mont = montagem(mod ? estilo : '');
     return { id: 'site', nome: 'Site', caminho: 'gabriel', detalhe: mod ? 'Modelo ' + mod.nome : 'Modelo escolhido pelo Gabriel',
       preco: base ? base + mont : null, partes: [[mod ? 'Modelo ' + mod.nome : 'Modelo', base], ['Montagem pela GMA', mont]] };
   }
@@ -199,7 +211,7 @@
     estadoVazio: estadoVazio, CURTO: CURTO, objeto: objeto, deObjeto: deObjeto, codificar: codificar, decodificar: decodificar,
     limparTextos: limparTextos, dados: dados, aplicarTextos: aplicarTextos,
     nichoDe: nichoDe, modelosDoNicho: modelosDoNicho, modeloDe: modeloDe, acaoDe: acaoDe, corDe: corDe, slug: slug,
-    precoModelo: precoModelo, menorPreco: menorPreco, itemMonto: itemMonto, itemGabriel: itemGabriel,
+    precoModelo: precoModelo, menorPreco: menorPreco, montagem: montagem, itemMonto: itemMonto, itemGabriel: itemGabriel,
     identidade: identidade, visual: visual, resumo: resumo
   };
 })();
