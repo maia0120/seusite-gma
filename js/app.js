@@ -25,30 +25,23 @@
   function copia(o) { return JSON.parse(JSON.stringify(o)); }
 
   /* ------------------------------------------------------------------
-     ESTADO
+     ESTADO (formato em js/site-dados.js)
      ------------------------------------------------------------------ */
-  function estadoVazio() {
-    return {
-      etapa: 0, maxEtapa: 1,
-      nicho: '', ramo: '', modelo: 'institucional',
-      negocio: '', cor: '', corPerso: false,
-      titulo: '', subtitulo: '', sobre: '',
-      servicos: [], servEditados: false,
-      whats: '', insta: '', endereco: '', horario: '', acao: '',
-      fotos: '', extras: '', prazo: '', obs: '', nome: '',
-      textos: {}   /* textos alterados direto na prévia: { "caminho": "texto" } */
-    };
-  }
+  var GS = window.GMASite, GP = window.GMAProjeto;
+  function estadoVazio() { return GS.estadoVazio(); }
   var S = estadoVazio();
   var nichoVitrine = NICHOS[0].id;   /* nicho mostrado antes de a pessoa escolher */
   var modoShare = false;
   var dadosShare = null;
+  /* Combo site + cardápio: ?combo=cardapio (etapa 1 de 2) */
+  var COMBO = new URLSearchParams(location.search).get('combo') === 'cardapio';
 
-  function nichoAtual() { return porId(NICHOS, S.nicho) || porId(NICHOS, nichoVitrine) || NICHOS[0]; }
-  function modelosDoNicho(n) { return Object.keys(n.visual).filter(function (k) { return CFG.modelos[k]; }); }
-  function modeloAtual(n) { n = n || nichoAtual(); var l = modelosDoNicho(n); return l.indexOf(S.modelo) > -1 ? S.modelo : l[0]; }
-  function acaoAtual(n) { n = n || nichoAtual(); return porId(CFG.acoes, S.acao) || porId(CFG.acoes, n.acaoPadrao) || CFG.acoes[0]; }
-  function corAtual(n) { n = n || nichoAtual(); return /^#[0-9a-f]{6}$/i.test(S.cor) ? S.cor : n.cores[0]; }
+  function nichoAtual() { return GS.nichoDe(S, CFG, nichoVitrine); }
+  function modelosDoNicho(n) { return GS.modelosDoNicho(n, CFG); }
+  function modeloAtual(n) { return GS.modeloDe(S, CFG, n || nichoAtual()); }
+  function acaoAtual(n) { return GS.acaoDe(S, CFG, n || nichoAtual()); }
+  function corAtual(n) { return GS.corDe(S, n || nichoAtual()); }
+  function precoModelo(k) { return GS.precoModelo(k); }
 
   /* ------------------------------------------------------------------
      SALVAR NO APARELHO
@@ -59,14 +52,20 @@
     clearTimeout(tSalvar);
     tSalvar = setTimeout(function () {
       try {
-        localStorage.setItem(CFG.chaveRascunho, JSON.stringify(S));
+        localStorage.setItem(chaveRascunho(), JSON.stringify(S));
         $('#salvo').textContent = 'Salvo automaticamente neste aparelho.';
       } catch (e) { /* modo privado: segue sem salvar */ }
     }, 350);
   }
+  function salvarAgora() {
+    if (modoShare) return;
+    clearTimeout(tSalvar);
+    try { localStorage.setItem(chaveRascunho(), JSON.stringify(S)); } catch (e) {}
+  }
+  function chaveRascunho() { return CFG.chaveRascunho + (COMBO ? '-combo' : ''); }
   function carregarRascunho() {
     try {
-      var d = JSON.parse(localStorage.getItem(CFG.chaveRascunho) || 'null');
+      var d = JSON.parse(localStorage.getItem(chaveRascunho()) || 'null');
       if (d && typeof d === 'object') { S = Object.assign(estadoVazio(), d); S.textos = limparTextos(S.textos); return true; }
     } catch (e) {}
     return false;
@@ -75,98 +74,20 @@
   /* ------------------------------------------------------------------
      LINK DA PRÉVIA (dados compactados na própria URL, com lz-string)
      ------------------------------------------------------------------ */
-  var CURTO = { nicho: 'n', ramo: 'r', modelo: 'm', negocio: 'g', cor: 'c', titulo: 't', subtitulo: 's', sobre: 'b', whats: 'w', insta: 'i', endereco: 'e', horario: 'h', acao: 'a', fotos: 'f', extras: 'x', prazo: 'p', obs: 'o', nome: 'u' };
-  function codificar(st) {
-    var o = { v: 1 };
-    Object.keys(CURTO).forEach(function (k) { if (st[k]) o[CURTO[k]] = st[k]; });
-    var nc = porId(NICHOS, st.nicho);
-    if (!st.corPerso && nc && st.cor === nc.cores[0]) delete o.c;
-    var sv = st.servicos.filter(function (s) { return s.nome || s.desc || s.preco; })
-      .map(function (s) { var a = [s.nome || '', s.desc || '', s.preco || '']; while (a.length > 1 && !a[a.length - 1]) a.pop(); return a; });
-    if (sv.length) o.v2 = sv;
-    if (st.textos && Object.keys(st.textos).length) o.tx = st.textos;
-    return LZString.compressToEncodedURIComponent(JSON.stringify(o));
-  }
-  function decodificar(txt) {
-    var json = LZString.decompressFromEncodedURIComponent(txt);
-    if (!json) return null;
-    var o = JSON.parse(json), st = estadoVazio();
-    Object.keys(CURTO).forEach(function (k) { if (typeof o[CURTO[k]] === 'string') st[k] = o[CURTO[k]].slice(0, 800); });
-    if (!porId(NICHOS, st.nicho)) st.nicho = NICHOS[0].id;
-    st.servicos = (o.v2 || []).slice(0, CFG.maxServicos).map(function (a) { return { nome: String(a[0] || ''), desc: String(a[1] || ''), preco: String(a[2] || '') }; });
-    st.servEditados = true;
-    var n = porId(NICHOS, st.nicho);
-    st.corPerso = !!st.cor && n.cores.indexOf(st.cor) < 0;
-    if (!st.servicos.length) st.servicos = copia(n.exemplo.servicos);
-    st.textos = limparTextos(o.tx);
-    return st;
-  }
-  /* Só aceita caminhos simples e textos curtos (vêm do link ou do aparelho) */
-  function limparTextos(o) {
-    var r = {};
-    if (!o || typeof o !== 'object') return r;
-    Object.keys(o).slice(0, 300).forEach(function (k) {
-      if (/^(pagina|secoes|fixos|destaques|acao|rotuloTopo)(\.[A-Za-z0-9]+)*$/.test(k) && typeof o[k] === 'string') r[k] = o[k].slice(0, 600);
-    });
-    return r;
-  }
+  function codificar(st) { return GS.codificar(st, CFG); }
+  function decodificar(txt) { return GS.decodificar(txt, CFG); }
+  function limparTextos(o) { return GS.limparTextos(o); }
   function linkPrevia() {
     var base = CFG.urlPublica || (location.origin + location.pathname);
-    if (base.indexOf('file:') === 0) base = location.href.split('#')[0].split('?')[0];
+    if (base.indexOf('file:') === 0 || /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) base = location.origin + location.pathname;
     return base.replace(/index\.html$/, '') + '#d=' + codificar(S);
   }
 
   /* ------------------------------------------------------------------
      DADOS PARA A PRÉVIA (campo vazio = exemplo do nicho)
      ------------------------------------------------------------------ */
-  function dadosPrevia(st) {
-    var salvo = S; if (st) S = st;
-    try {
-      var n = nichoAtual(), ex = n.exemplo, mId = modeloAtual(n), mod = CFG.modelos[mId];
-      var servs = S.servicos.filter(function (s) { return s.nome || s.desc || s.preco; });
-      if (!servs.length) servs = ex.servicos;
-      var negocio = S.negocio.trim() || ex.negocio;
-      var secoes = {};
-      Object.keys(CFG.secoesPadrao || {}).forEach(function (k) { secoes[k] = Object.assign({}, CFG.secoesPadrao[k], (n.secoes || {})[k]); });
-      var insta = S.insta.trim() ? '@' + S.insta.trim().replace(/^@+/, '') : '@' + (slug(negocio) || 'seunegocio');
-      var d = {
-        layout: mod.layout, nichoId: n.id, visual: n.visual[mId], cor: corAtual(n),
-        negocio: negocio,
-        titulo: S.titulo.trim() || ex.titulo,
-        subtitulo: S.subtitulo.trim() || ex.subtitulo,
-        sobre: S.sobre.trim() || ex.sobre,
-        servicos: servs.map(function (s) { return { nome: s.nome || 'Novo serviço', desc: s.desc, preco: s.preco }; }),
-        whats: S.whats.trim() || '(11) 99999-9999',
-        insta: insta,
-        endereco: S.endereco.trim() || 'Rua Exemplo, 123 – Centro',
-        horario: S.horario.trim() || ex.horario,
-        acao: acaoAtual(n),
-        destaques: ex.destaques, iconesServicos: ex.iconesServicos, iconeNicho: n.icone,
-        rotuloTopo: (n.outro && S.ramo.trim()) || ex.rotuloTopo,
-        pagina: n.paginaInstitucional || null,
-        secoes: secoes, fotos: n.fotos || null
-      };
-      return aplicarTextos(d, S.textos);
-    } finally { S = salvo; }
-  }
+  function dadosPrevia(st) { return GS.dados(st || S, CFG, nichoVitrine); }
 
-  /* Textos alterados direto na prévia: grava cada um no seu caminho */
-  function aplicarTextos(d, tx) {
-    var ks = Object.keys(tx || {});
-    if (!ks.length) return d;
-    d.pagina = copia(d.pagina || {}); d.secoes = copia(d.secoes); d.destaques = (d.destaques || []).slice();
-    d.acao = Object.assign({}, d.acao); d.fixos = {};
-    ks.forEach(function (k) {
-      var p = k.split('.'), o = d;
-      for (var i = 0; i < p.length - 1; i++) {
-        if (o[p[i]] == null || typeof o[p[i]] !== 'object') o[p[i]] = /^\d+$/.test(p[i + 1]) ? [] : {};
-        o = o[p[i]];
-      }
-      if (/^\d+$/.test(p[p.length - 1]) && Array.isArray(o) && +p[p.length - 1] >= o.length) return;
-      o[p[p.length - 1]] = tx[k];
-    });
-    return d;
-  }
   /* Campos que já existem no formulário: a edição na prévia atualiza o campo */
   var CAMPO_DO_TEXTO = { negocio: 'negocio', titulo: 'titulo', subtitulo: 'subtitulo', sobre: 'sobre', whats: 'whats', insta: 'insta', endereco: 'endereco', horario: 'horario' };
   window.__editarTexto = function (caminho, valor, fim) {
@@ -349,8 +270,9 @@
   function precoTxt(v) { return 'R$ ' + String(v).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
   /* Aviso de valor da etapa Finalizar: muda conforme o modelo escolhido */
   function atualizarAviso() {
-    var m = CFG.modelos[modeloAtual()] || {};
-    $('#avisoValor').textContent = CFG.avisoValor.replace('{modelo}', m.nome || '').replace('{preco}', m.precoBase ? String(m.precoBase).replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '');
+    var k = modeloAtual(), m = CFG.modelos[k] || {}, pr = precoModelo(k);
+    $('#avisoValor').textContent = CFG.avisoValor.replace('{modelo}', m.nome || '').replace('{preco}', pr ? String(pr).replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '');
+    montarRevisao();
   }
 
   /* texto sem acentos, minúsculo e só com letras e números (para a busca) */
@@ -402,7 +324,7 @@
         ? '<span class="m-thumb dir" aria-hidden="true"><i class="t-nav"></i><i></i><i></i><i></i><i></i></span>'
         : '<span class="m-thumb inst" aria-hidden="true"><i class="t-nav"></i><span class="t-row"><span class="t-col"><i></i><i></i><i></i></span><i class="t-img"></i></span></span>';
       return '<div><input type="radio" name="modelo" id="m-' + k + '" value="' + k + '">' +
-        '<label for="m-' + k + '"><span class="m-head">' + thumb + '<span><b>Modelo ' + esc(m.nome) + ' <span class="m-sel">Selecionado</span></b><small>' + esc(m.resumo) + '</small>' + (m.precoBase ? '<span class="m-preco">A partir de ' + precoTxt(m.precoBase) + '</span>' : '') + '</span></span>' +
+        '<label for="m-' + k + '"><span class="m-head">' + thumb + '<span><b>Modelo ' + esc(m.nome) + ' <span class="m-sel">Selecionado</span></b><small>' + esc(m.resumo) + '</small>' + (precoModelo(k) ? '<span class="m-preco">A partir de ' + precoTxt(precoModelo(k)) + '</span>' : '') + '</span></span>' +
         '<dl class="m-info"><div><dt>Como é</dt><dd>' + esc(v.comoE || m.comoE) + '</dd></div>' +
         '<div><dt>Indicado para</dt><dd>' + esc(v.paraQuem || m.paraQuem) + '</dd></div>' +
         '<div><dt>O que prioriza</dt><dd>' + esc(v.prioriza || m.prioriza) + '</dd></div></dl></label></div>';
@@ -512,6 +434,7 @@
     S.etapa = Math.max(0, Math.min(TOTAL, e));
     if (S.etapa > S.maxEtapa) S.maxEtapa = S.etapa;
     var intro = S.etapa === 0;
+    if (!$('#formGab').hidden) { $('#formGab').hidden = true; document.body.classList.remove('em-form'); }
     document.body.classList.toggle('em-etapas', !intro);
     $('#intro').hidden = !intro;
     $('#wizard').hidden = intro;
@@ -534,6 +457,9 @@
     if (e === 3 && !S.negocio.trim()) {
       var q = $('#negocio').closest('.q'); q.classList.add('bad'); $('#negocio').focus(); return false;
     }
+    if (e === 6 && COMBO && !GP.telOk(S.whats)) {
+      var qw = $('#whats').closest('.q'); qw.classList.add('bad'); $('#whats').focus(); return false;
+    }
     return true;
   }
 
@@ -544,7 +470,7 @@
   function mensagem(link) {
     var n = nichoAtual(), m = CFG.modelos[modeloAtual(n)];
     var t = 'Olá, Gabriel! Montei a prévia do meu site no simulador:\n\n';
-    t += linha('Nome', S.nome) + linha('Negócio', S.negocio) + linha('Segmento', n.outro ? 'Outro: ' + (S.ramo.trim() || 'não informado') : n.nome) + linha('Modelo', m.nome + (m.precoBase ? ' (a partir de ' + precoTxt(m.precoBase) + ')' : '')) + linha('Cor principal', corAtual(n).toUpperCase());
+    t += linha('Nome', S.nome) + linha('Negócio', S.negocio) + linha('Segmento', n.outro ? 'Outro: ' + (S.ramo.trim() || 'não informado') : n.nome) + linha('Modelo', m.nome + (precoModelo(modeloAtual(n)) ? ' (a partir de ' + precoTxt(precoModelo(modeloAtual(n))) + ')' : '')) + linha('Cor principal', corAtual(n).toUpperCase());
     var textos = linha('Título', S.titulo) + linha('Subtítulo', S.subtitulo) + linha('Sobre o negócio', S.sobre);
     t += '\n' + (textos || '*Textos:* usei os textos de exemplo por enquanto\n');
     var sv = S.servicos.filter(function (s) { return s.nome || s.desc; });
@@ -562,8 +488,9 @@
         return '• ' + rotuloTexto(k) + ': ' + (v.length > 110 ? v.slice(0, 107) + '...' : v);
       }).join('\n') + (tx.length > 20 ? '\n• e mais ' + (tx.length - 20) + ' (todos estão no link da prévia)' : '') + '\n';
     }
-    t += '\n' + linha('Sobre o valor', 'modelo ' + m.nome + (m.precoBase ? ' a partir de ' + precoTxt(m.precoBase) : '') + '; ' + CFG.avisoEdicaoResumo);
+    t += '\n' + linha('Caminho', 'Eu monto do meu jeito') + linha('Sobre o valor', 'modelo ' + m.nome + (precoModelo(modeloAtual(n)) ? ' a partir de ' + precoTxt(precoModelo(modeloAtual(n))) : '') + '; ' + CFG.avisoEdicaoResumo);
     t += '\n*Ver a prévia:* ' + link;
+    t += '\n\n' + GP.CONFIG.textos.lembreteRevisao + '\n\n' + GP.CONFIG.textos.lembreteFotos + ' 📸';
     return t.replace(/\n{3,}/g, '\n\n').trim();
   }
   function rotuloTexto(k) {
@@ -587,6 +514,7 @@
   function faltando() {
     var l = [];
     if (!S.negocio.trim()) l.push(['Nome do negócio', 3, 'negocio']);
+    if (COMBO && !GP.telOk(S.whats)) l.push(['WhatsApp do negócio', 6, 'whats']);
     if (!S.nome.trim()) l.push(['Seu nome', 7, 'nome']);
     return l;
   }
@@ -603,9 +531,15 @@
       return;
     }
     box.hidden = true;
+    if (COMBO) { irParaCardapio(linkPrevia()); return; }
     var url = 'https://wa.me/' + CFG.whatsapp + '?text=' + encodeURIComponent(mensagem(linkPrevia()));
     var w = window.open(url, '_blank');
     if (!w) location.href = url;
+  }
+  /* Combo: segue para o simulador de cardápio levando o link do site */
+  function irParaCardapio(link) {
+    salvarAgora();
+    location.href = GP.endereco('cardapio') + '?site=' + encodeURIComponent(link);
   }
   function copiarLink() {
     var l = linkPrevia();
@@ -619,6 +553,118 @@
     clearTimeout(tToast); tToast = setTimeout(function () { el.classList.remove('on'); }, 2400);
   }
 
+
+  /* ------------------------------------------------------------------
+     CAMINHOS: "EU MONTO" OU "QUERO QUE O GABRIEL FAÇA DO ZERO"
+     ------------------------------------------------------------------ */
+  var R = GP.respostasVazias(), cardCaminho = '', formAberto = false;
+  function chaveForm() { return chaveRascunho() + '-form'; }
+  function planoSite() {
+    var s = GP.plano({ comum: COMBO ? 'ambos' : 'site', site: true });
+    s.push({ id: 'fim', titulo: 'Para finalizar', campos: ['nome'] });
+    return s;
+  }
+  function montarCaminhos() {
+    var menor = GS.menorPreco(), mont = (window.SITE_PRECOS || {}).montagemGMA || 0;
+    $('#caminhos').innerHTML = GP.htmlCaminhos({ servico: 'site', precoMonto: menor, precoGabriel: menor ? menor + mont : 0, montagem: mont,
+      idMonto: 'btnComecar', idGabriel: 'btnGabriel', rotMonto: 'Montar o meu site', rotGabriel: 'Quero que o Gabriel faça' });
+  }
+  function salvarForm() {
+    try { localStorage.setItem(chaveForm(), JSON.stringify({ r: R, cc: cardCaminho, f: formAberto })); } catch (e) {}
+  }
+  function carregarForm() {
+    try {
+      var d = JSON.parse(localStorage.getItem(chaveForm()) || 'null');
+      if (d && d.r) { R = GP.normalizarRespostas(d.r); cardCaminho = d.cc === 'gabriel' || d.cc === 'monto' ? d.cc : ''; return !!d.f; }
+    } catch (e) {}
+    return false;
+  }
+  function itemSiteGab() { return GS.itemGabriel(R.estilo, CFG); }
+  function montarRevisaoForm() {
+    var h = GP.htmlRevisao([itemSiteGab()], null, 'Revisão do pedido');
+    if (COMBO) h += '<p class="gp-nota">O cardápio e o desconto do combo entram na revisão da etapa 2.</p>';
+    $('#fgRevisao').innerHTML = h;
+  }
+  function atualizarCardCaminho() {
+    $$('input[name=cardCaminho]').forEach(function (r) { r.checked = r.value === cardCaminho; });
+    var unico = COMBO && cardCaminho === 'gabriel';
+    $('#boxUnico').hidden = !unico;
+    $('#fg').hidden = unico;
+    $('#lnkUnico').href = GP.endereco('cardapio') + '?combo=gabriel#r=' + GP.codificar(GP.compactarRespostas(R));
+    $('#btnEnviarGab').innerHTML = COMBO ? 'Continuar para o cardápio' + ic('arrow') : ic('whatsapp') + 'Enviar para o Gabriel';
+    $('#fgSendTit').textContent = COMBO ? 'Tudo certo? Agora, o cardápio.' : 'Tudo certo? Envie para o Gabriel.';
+    $('#fgSendTx').textContent = COMBO
+      ? 'Os dados do negócio já vão preenchidos para o simulador de cardápio. No final, você envia o site e o cardápio juntos, numa mensagem só.'
+      : 'O WhatsApp vai abrir com as suas respostas organizadas. É só tocar em enviar.';
+  }
+  function montarForm() {
+    $('#fgCampos').innerHTML = GP.htmlFormulario(planoSite(), R, 'gf-');
+    montarRevisaoForm();
+    atualizarCardCaminho();
+  }
+  function abrirForm() {
+    formAberto = true; salvarForm();
+    document.body.classList.add('em-form');
+    document.body.classList.remove('em-etapas');
+    $('#intro').hidden = true; $('#wizard').hidden = true; $('#formGab').hidden = false;
+    $('#qCardCaminho').hidden = !COMBO;
+    $('#formLead').textContent = GP.CONFIG.textos.gabriel + (COMBO ? ' Os dados do negócio que você responder aqui também servem para o cardápio.' : '');
+    montarForm();
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+  function fecharForm() {
+    formAberto = false; salvarForm();
+    document.body.classList.remove('em-form');
+    $('#formGab').hidden = true;
+    irPara(0);
+  }
+  function enviarForm(e) {
+    if (e) e.preventDefault();
+    var sec = planoSite(), f = GP.faltando(sec, R), box = $('#fgFaltam');
+    if (COMBO && !cardCaminho) f.unshift({ id: 'cardCaminho', rotulo: 'Como você quer o cardápio' });
+    $('#qCardCaminho').classList.toggle('bad', COMBO && !cardCaminho);
+    if (f.length) {
+      box.hidden = false;
+      box.innerHTML = 'Falta preencher:<ul>' + f.map(function (x) { return '<li>' + GP.esc(x.rotulo) + '</li>'; }).join('') + '</ul>';
+      if (COMBO && !cardCaminho) $('#qCardCaminho').scrollIntoView({ block: 'center', behavior: 'smooth' });
+      else GP.marcarFaltando($('#fgCampos'), f);
+      return;
+    }
+    box.hidden = true;
+    GP.formatarInsta(R); salvarForm();
+    if (COMBO) {
+      /* site feito pelo Gabriel + cardápio montado pela pessoa */
+      var projeto = { v: 1, nome: R.nome, site: { caminho: 'gabriel' }, respostas: GP.compactarRespostas(R) };
+      location.href = GP.endereco('cardapio') + '?site=' + encodeURIComponent(GP.endereco('site') + '#p=' + GP.codificar(projeto));
+      return;
+    }
+    GP.abrirWhats(GP.mensagem({
+      abertura: 'Olá, Gabriel! Quero um site feito por você do zero. Seguem as informações:',
+      nome: R.nome, itens: [itemSiteGab()], blocos: GP.resumoRespostas(sec.slice(0, -1), R)
+    }));
+  }
+  /* Revisão no fim do simulador (caminho "Eu monto") */
+  function montarRevisao() {
+    var el = $('#revisaoSite'); if (!el) return;
+    var h = GP.htmlRevisao([GS.itemMonto(S, CFG)], null, 'Revisão do pedido');
+    if (COMBO) h += '<p class="gp-nota">O cardápio e o desconto do combo entram na revisão da etapa 2.</p>';
+    el.innerHTML = h;
+  }
+  /* Combo: horários por dia (vão para o cardápio) */
+  function prepararCombo() {
+    S.combo = true;
+    S.horarios = GP.normalizarHorarios(S.horarios);
+    document.body.classList.add('gp-em-combo');
+    $('#comboBar').hidden = false;
+    $('#whatsReq').hidden = false; $('#whatsHint').hidden = false;
+    $('#qHorario').hidden = true; $('#qHoras').hidden = false;
+    $('#horasCombo').innerHTML = GP.htmlHoras(S.horarios, 'site');
+    $('#btnEnviar').innerHTML = 'Continuar para o cardápio' + ic('arrow');
+    $('#sendTit').textContent = 'Tudo certo? Agora, o cardápio.';
+    $('#sendTx').textContent = 'O seu site fica guardado e o simulador de cardápio abre com o nome, as cores, o WhatsApp, o endereço e os horários já preenchidos. No final, você envia tudo junto.';
+    $('#caminhosTit').textContent = 'Como você quer o seu site?';
+  }
+
   /* ------------------------------------------------------------------
      EVENTOS
      ------------------------------------------------------------------ */
@@ -630,8 +676,41 @@
     return '(' + d.slice(0, 2) + ') ' + d.slice(2, 7) + '-' + d.slice(7);
   }
 
+  montarCaminhos();
+  var fg = $('#fg');
+  function aoMudarForm(e) {
+    var k = GP.lerCampo(e.target, R);
+    if (!k) return;
+    if (k === 'estilo') montarRevisaoForm();
+    if (!$('#fgFaltam').hidden && !GP.faltando(planoSite(), R).length) $('#fgFaltam').hidden = true;
+    salvarForm();
+  }
+  fg.addEventListener('input', aoMudarForm);
+  fg.addEventListener('change', function (e) {
+    aoMudarForm(e);
+    if (e.target.dataset.gp === 'insta') { GP.formatarInsta(R); e.target.value = R.insta; salvarForm(); }
+  });
+  fg.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-gp-copiar-hora]'); if (!b) return;
+    if (GP.copiarSegunda(R.horarios)) { montarForm(); salvarForm(); toast('Horário de segunda copiado.'); }
+    else toast('Marque a segunda como aberta primeiro.');
+  });
+  fg.addEventListener('submit', enviarForm);
+  $('#listaCardCaminho').addEventListener('change', function (e) {
+    if (e.target.name !== 'cardCaminho') return;
+    cardCaminho = e.target.value; $('#qCardCaminho').classList.remove('bad');
+    atualizarCardCaminho(); salvarForm();
+  });
+  $('#lnkUnico').addEventListener('click', function () { salvarForm(); this.href = GP.endereco('cardapio') + '?combo=gabriel#r=' + GP.codificar(GP.compactarRespostas(R)); });
+  $('#btnFormVoltar').innerHTML = ic('back') + 'Voltar';
+  $('#btnFormVoltar').addEventListener('click', fecharForm);
+  $('#btnGabriel').addEventListener('click', abrirForm);
+
   form.addEventListener('input', function (e) {
     var t = e.target;
+    if (t.dataset && t.dataset.gpHora && S.horarios) {
+      GP.lerHora(t, S.horarios); agendar(); salvar(); return;
+    }
     if (t.id === 'buscaNicho') { filtrarNichos(); return; }
     var q = t.closest('.q'); if (q) q.classList.remove('bad');
     var serv = t.closest('.serv');
@@ -654,6 +733,7 @@
     agendar(); salvar();
   });
   form.addEventListener('change', function (e) {
+    if (e.target.dataset && e.target.dataset.gpHora && S.horarios) { GP.lerHora(e.target, S.horarios); agendar(); salvar(); return; }
     if (e.target.name === 'insta' && S.insta.trim()) { S.insta = '@' + S.insta.trim().replace(/^@+/, '').replace(/\s+/g, ''); e.target.value = S.insta; agendar(); salvar(); }
   });
   form.addEventListener('focusin', function (e) {
@@ -667,7 +747,10 @@
   $('#buscaNicho').addEventListener('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); });
   form.addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.usar) {
+    if (b.dataset.gpCopiarHora && S.horarios) {
+      if (GP.copiarSegunda(S.horarios)) { $('#horasCombo').innerHTML = GP.htmlHoras(S.horarios, 'site'); agendar(); salvar(); toast('Horário de segunda copiado.'); }
+      else toast('Marque a segunda como aberta primeiro.');
+    } else if (b.dataset.usar) {
       var k = b.dataset.usar, el = document.getElementById(k);
       el.value = S[k] = nichoAtual().exemplo[k]; agendar(); salvar(); el.focus();
     } else if (b.dataset.rm != null) {
@@ -691,8 +774,8 @@
   $('#btnComecar').addEventListener('click', function () { irPara(S.etapa > 0 ? S.etapa : 1); });
   $('#btnRecomecar').addEventListener('click', function () {
     if (!window.confirm('Apagar o que você preencheu e começar do zero?')) return;
-    try { localStorage.removeItem(CFG.chaveRascunho); } catch (e) {}
-    S = estadoVazio(); preencher(); aplicarParametros(); irPara(1); agendar();
+    try { localStorage.removeItem(chaveRascunho()); } catch (e) {}
+    S = estadoVazio(); if (COMBO) prepararCombo(); preencher(); aplicarParametros(); irPara(1); agendar();
   });
   $('#btnVerSite').addEventListener('click', abrirPrevia);
   $('#btnMiniAbrir').addEventListener('click', function () { if (!arrastou) abrirPrevia(); });
@@ -795,7 +878,7 @@
       if (st) {
         entrarNoShare(st);
         setDisp(window.innerWidth > 900 ? 'computador' : 'celular');
-        $('#btnComecar').textContent = 'Começar';
+        $('#btnComecar').innerHTML = 'Montar o meu site' + ic('arrow');
         preencher(); irPara(0, true);
         agendar();
         return;
@@ -805,10 +888,12 @@
 
     var temRascunho = carregarRascunho();
     if (S.nicho && !porId(NICHOS, S.nicho)) S.nicho = '';
+    if (COMBO) prepararCombo();
+    var formSalvo = carregarForm();
     preencher();
     aplicarParametros();
     var continuar = temRascunho && S.etapa > 0;
-    $('#btnComecar').innerHTML = (continuar ? 'Continuar de onde parei' : 'Começar') + ic('arrow');
+    $('#btnComecar').innerHTML = (continuar ? 'Continuar de onde parei' : 'Montar o meu site') + ic('arrow');
     $('#btnRecomecar').hidden = !continuar;
     $('#introSalvo').textContent = continuar ? 'Recuperamos o que você já tinha preenchido neste aparelho.' : '';
     var etapaSalva = S.etapa;
@@ -816,6 +901,7 @@
     S.etapa = etapaSalva;
     setDisp(disp);
     agendar();
+    if (formSalvo) abrirForm();
   }
 
   iniciar();

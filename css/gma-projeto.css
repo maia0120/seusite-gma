@@ -1,0 +1,130 @@
+/* =====================================================================
+   GMA · PROJETO  (arquivo COMUM aos dois simuladores: igual no
+   seusite-gma e no seucardapio-gma). Visual da escolha "Eu monto /
+   Gabriel faz", dos formulários, da revisão e da faixa do combo.
+   Usa as mesmas variáveis do app.css (--ink, --accent...).
+   ===================================================================== */
+
+/* faixa do combo: "Etapa 1 de 2: seu site" */
+.gp-combo{background:var(--accent);color:var(--accent-ink)}
+.gp-combo-in{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 16px;padding:10px var(--gut);font-size:15px}
+.gp-combo b{font-weight:750}
+.gp-combo span{opacity:.85}
+.gp-combo-passos{display:flex;gap:6px}
+.gp-combo-passos i{width:34px;height:6px;border-radius:999px;background:rgba(26,20,5,.25)}
+.gp-combo-passos i.on{background:var(--accent-ink)}
+
+/* escolha dos caminhos */
+.gp-caminhos{display:grid;gap:14px;margin-top:28px}
+.gp-caminho{padding:22px;border-radius:20px;border:1.5px solid var(--line-2);background:var(--ink-2)}
+.gp-cam-gab{border-color:var(--accent);background:rgba(255,200,61,.06)}
+.gp-cam-tit b{font-size:21px;font-weight:700;letter-spacing:-.015em;line-height:1.2}
+.gp-cam-tx{margin-top:8px;color:var(--soft);font-size:15.5px;line-height:1.5}
+.gp-cam-preco{margin-top:14px;font-size:15px;color:var(--soft)}
+.gp-cam-preco b{color:var(--accent);font-size:22px;font-weight:750;letter-spacing:-.02em}
+.gp-cam-preco small{display:block;font-size:13.5px;color:var(--muted);margin-top:2px}
+.gp-caminho .btn{margin-top:16px}
+.gp-pergunta{margin-top:22px;padding:18px;border-radius:16px;border:1px solid var(--line);background:var(--ink-2)}
+.gp-pergunta .lbl{display:block;font-weight:650;font-size:18px}
+
+/* formulário */
+.gp-form{padding-top:6px}
+.gp-voltar{display:inline-flex;align-items:center;gap:6px}
+.gp-voltar svg{width:16px;height:16px}
+.gp-secao{margin-top:34px;padding-top:6px}
+.gp-secao-tit{display:block;width:100%;padding-bottom:10px;border-bottom:1px solid var(--line);font-size:13px;font-weight:650;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.gp-nota{margin-top:12px;color:var(--soft);font-size:15px}
+.gp-q .lbl.gp-sub{font-size:16px;margin-top:14px}
+.gp-chip-dica{display:block;font-size:12.5px;font-weight:400;opacity:.8}
+.chips .gp-chip-dica{margin-left:2px}
+.gp-produtos{min-height:150px}
+.gp-q select.field{appearance:auto}
+.gp-q input.field:disabled{opacity:.45}
+
+/* horários */
+.gp-horas{display:grid;gap:8px;margin-top:14px}
+.gp-hora{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 12px;padding:10px 12px;border-radius:12px;background:var(--ink-2);border:1px solid var(--line)}
+.gp-hora-dia{display:flex;align-items:center;gap:10px;font-weight:600;font-size:15.5px;cursor:pointer;min-width:0}
+.gp-hora-t{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:14px}
+.gp-hora-t input{width:118px;background:var(--ink);border:1.5px solid var(--line-2);border-radius:10px;color:var(--text);font:inherit;font-size:15px;padding:7px 8px;color-scheme:dark}
+.gp-hora-t input:focus{outline:none;border-color:var(--accent)}
+.gp-hora.off .gp-hora-t{display:none}
+.gp-hora.off .gp-hora-dia{color:var(--muted)}
+.gp-hora-fechado{font-size:14px;color:var(--muted);display:none}
+.gp-hora.off .gp-hora-fechado{display:block}
+.gp-copiar-hora{margin-top:10px}
+.gp-sw{position:relative;width:44px;height:26px;flex:none;display:inline-block}
+.gp-sw input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;z-index:1}
+.gp-sw i{position:absolute;inset:0;border-radius:999px;background:var(--line-2);transition:background .2s}
+.gp-sw i::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:var(--text);transition:transform .2s var(--ease)}
+.gp-sw input:checked+i{background:var(--accent)}
+.gp-sw input:checked+i::after{transform:translateX(18px);background:var(--accent-ink)}
+.gp-sw input:focus-visible+i{outline:2px solid var(--accent);outline-offset:3px}
+
+/* revisão */
+.gp-revisao{margin-top:30px;padding:20px;border-radius:18px;border:1.5px solid var(--accent);background:rgba(255,200,61,.06)}
+.gp-revisao h3{font-size:13px;font-weight:650;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.gp-rv-itens{margin-top:12px;display:grid;gap:0}
+.gp-rv-item,.gp-rv-desc{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.gp-rv-tx{min-width:0}
+.gp-rv-tx b{font-size:17px;font-weight:700;margin-right:8px}
+.gp-rv-tx small{display:block;margin-top:4px;color:var(--muted);font-size:14px}
+.gp-rv-cam{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:3px 9px;border-radius:999px;vertical-align:2px}
+.gp-rv-monto{border:1px solid var(--line-2);color:var(--soft)}
+.gp-rv-gab{background:var(--accent);color:var(--accent-ink)}
+.gp-rv-partes{margin-top:6px;display:grid;gap:2px;font-size:13.5px;color:var(--muted)}
+.gp-rv-partes li{display:flex;justify-content:space-between;gap:12px}
+.gp-rv-preco{white-space:nowrap;font-weight:650;font-size:15.5px}
+.gp-rv-desc{color:var(--ok);font-weight:600;font-size:15px}
+.gp-rv-total{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px 12px;margin-top:14px}
+.gp-rv-total span{font-size:14px;color:var(--soft)}
+.gp-rv-total b{font-size:28px;font-weight:750;letter-spacing:-.02em;color:var(--accent)}
+.gp-rv-nota{margin-top:12px;font-size:14.5px;color:var(--soft);line-height:1.5}
+
+/* respostas (modo Gabriel e revisão) */
+.gp-resp{margin-top:18px;border:1px solid var(--line);background:var(--ink-2);border-radius:16px;padding:16px 18px}
+.gp-resp h3{font-size:13px;font-weight:650;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.gp-resp dl{display:grid;gap:6px}
+.gp-resp div{display:grid;grid-template-columns:170px minmax(0,1fr);gap:10px;font-size:15px}
+.gp-resp dt{color:var(--muted)}
+.gp-resp dd{overflow-wrap:anywhere;white-space:pre-line}
+
+/* vindo do site (combo) */
+.gp-vem{margin-top:22px;padding:16px 18px;border-radius:16px;border:1px dashed var(--line-2);background:var(--ink-2);font-size:15px;color:var(--soft)}
+.gp-vem b{color:var(--text)}
+.gp-vem ul{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px}
+.gp-vem li{padding:4px 10px;border-radius:999px;background:var(--ink-3);font-size:13.5px;color:var(--text)}
+.gp-carregando{margin-top:22px;color:var(--muted);font-size:15px}
+
+@media (min-width:1100px){
+  .gp-caminhos{grid-template-columns:1fr 1fr}
+  .gp-caminho{display:flex;flex-direction:column}
+  .gp-caminho .btn{margin-top:auto;align-self:flex-start}
+  .gp-cam-preco{margin-bottom:16px}
+}
+@media (max-width:560px){
+  .gp-caminho{padding:18px}
+  .gp-resp div{grid-template-columns:minmax(0,1fr);gap:0}
+  .gp-resp dt{font-size:13px}
+  .gp-rv-item{flex-direction:column;gap:4px}
+  .gp-rv-total b{font-size:24px}
+  .gp-hora{grid-template-columns:minmax(0,1fr)}
+  .gp-hora-t input{width:auto;flex:1;min-width:0}
+}
+
+/* títulos e blocos extras */
+.gp-pergunta-tit{margin-top:34px;font-size:22px;font-weight:700;letter-spacing:-.015em}
+.gp-pergunta-tit+.gp-caminhos{margin-top:14px}
+.gp-form-tit{margin-top:14px;font-weight:750;font-size:clamp(34px,4.6vw,52px);line-height:1;letter-spacing:-.04em}
+.gp-form-tit em{font-family:var(--serif);font-style:italic;font-weight:400;letter-spacing:-.02em;color:var(--accent)}
+.gp-form .lead{margin-top:16px}
+.gp-unico{margin-top:16px;padding-top:14px;border-top:1px solid var(--line);color:var(--soft);font-size:15.5px}
+.gp-unico .btn{margin-top:12px}
+
+/* tela do formulário: uma coluna, sem a prévia */
+body.em-form .app{grid-template-columns:minmax(0,1fr)}
+body.em-form .previa,body.em-form .ver-site,body.em-form .mini-mostrar{display:none!important}
+.gp-juntar{margin:18px 0;padding:16px 18px;border:1px solid var(--accent,#FFC83D);border-radius:12px;background:rgba(255,200,61,.06)}
+.gp-juntar p{margin:0 0 12px;font-size:15px}
+#projDetalhes .gp-resp{margin-top:16px}
+#projLinks a{color:inherit;text-decoration:underline}

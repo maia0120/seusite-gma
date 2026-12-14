@@ -32,7 +32,7 @@ window.SIM_CONFIG = {
   maxServicos: 8,
 
   /* Aviso de valor da etapa Finalizar. {modelo} e {preco} são trocados
-     pelo modelo escolhido e pelo "precoBase" dele (veja MODELOS abaixo). */
+     pelo modelo escolhido e pelo preço dele (em js/precos.js). */
   avisoValor: "O site {modelo} começa a partir de R$ {preco}, no modelo básico. Recursos extras alteram o valor, e eu te passo o orçamento antes, sem compromisso.",
 
   /* Aviso sobre o que muda o preço (etapas Modelo e Finalizar) e o
@@ -100,14 +100,12 @@ window.SIM_CONFIG = {
      MODELOS
      "layout" diz qual desenho de modelos.js é usado. Um 3º modelo pode
      reaproveitar um layout existente ou ganhar um layout novo.
-     "precoBase" aparece no selo da etapa Modelo, no aviso de valor e na
-     mensagem do WhatsApp.
+     Os PREÇOS de cada modelo ficam em js/precos.js.
      ------------------------------------------------------------------ */
   modelos: {
     institucional: {
       nome: "Institucional",
       layout: "institucional",
-      precoBase: 300,
       resumo: "Sofisticado e elegante.",
       comoE: "Tipografia refinada, bastante espaço em branco, transições suaves e todas as seções bem completas. Passa a imagem de uma empresa consolidada.",
       paraQuem: "Negócios que querem transmitir confiança, tradição ou um serviço mais premium, e clientes que pesquisam antes de decidir.",
@@ -116,7 +114,6 @@ window.SIM_CONFIG = {
     direto: {
       nome: "Direto",
       layout: "direto",
-      precoBase: 200,
       resumo: "Simples e objetivo.",
       comoE: "Visual limpo e chamativo, textos curtos e o botão de WhatsApp sempre em destaque, inclusive fixo no canto da tela.",
       paraQuem: "Quem recebe muitos clientes pelo celular e quer que a pessoa entre em contato em poucos segundos.",

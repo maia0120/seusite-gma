@@ -580,3 +580,23 @@ h1 em,h2 em{font-style:italic;color:var(--c-tx)}
 .site.editando [data-ed]:empty::before{content:"Toque para escrever";opacity:.5;font-style:italic}
 .site.editando .rv{opacity:1!important;transform:none!important}
 .site.editando .faq-it summary{cursor:default}
+
+/* =====================================================================
+   SEÇÃO CARDÁPIO (combo site + cardápio)
+   ===================================================================== */
+.cardapio-sec{scroll-margin-top:70px}
+.cardapio-sec .cab{margin-bottom:clamp(24px,3vw,40px)}
+.m-direto .cardapio-sec .cab-direto{margin-bottom:22px}
+.m-direto .cardapio-sec .cab-direto h2{margin-bottom:10px}
+.m-direto .cardapio-sec .cab-direto p{color:var(--tx2);max-width:640px}
+.cardapio-reservado{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:clamp(34px,5vw,56px) 20px;border:2px dashed var(--line);border-radius:var(--r);color:var(--tx2)}
+.cardapio-reservado svg{width:34px;height:34px;color:var(--c)}
+.cardapio-reservado b{font-family:var(--ft);font-size:clamp(20px,2.2vw,26px);color:var(--tx)}
+.cardapio-reservado span{max-width:440px;font-size:15px}
+.cardapio-app{min-height:120px}
+.m-direto .hd-nav{display:flex;align-items:center;gap:14px;flex:none}
+.m-direto .hd-link{font-weight:600;font-size:15px;color:var(--tx)}
+.m-direto .hd-link:hover{color:var(--c)}
+@media (max-width:420px){.m-direto .hd-link{display:none}}
+/* com itens no carrinho, o botão do WhatsApp sobe para não tapar a barra do carrinho */
+html.gcd-com-itens .wa-flut{bottom:96px!important;transition:bottom .3s}

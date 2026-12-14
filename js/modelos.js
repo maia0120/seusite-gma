@@ -29,7 +29,9 @@
     conheca: 'Conheça os serviços', saibaMais: 'Saiba mais', sobConsulta: 'Sob consulta', tirarDuvida: 'Tirar uma dúvida',
     rotHorario: 'Horário', rotWhats: 'WhatsApp', rotInsta: 'Instagram', rotEndereco: 'Endereço',
     ftMenu: 'Menu', ftContato: 'Contato', ftHorario: 'Horário', direitos: 'Todos os direitos reservados.',
-    waBtn: 'WhatsApp', pedir: 'Pedir', faixaTit: 'Fale com a gente agora', faixaTx: 'Resposta rápida pelo WhatsApp.'
+    waBtn: 'WhatsApp', pedir: 'Pedir', faixaTit: 'Fale com a gente agora', faixaTx: 'Resposta rápida pelo WhatsApp.',
+    /* combo site + cardápio */
+    menuCardapio: 'Cardápio', fazerPedido: 'Fazer pedido'
   };
   function fixos(d) { var r = {}, f = d.fixos || {}; Object.keys(FIXOS).forEach(function (k) { r[k] = f[k] != null ? f[k] : FIXOS[k]; }); return r; }
 
@@ -69,7 +71,8 @@
       depoimentos: { eyebrow: 'Depoimentos', titulo: 'Quem conhece, recomenda' },
       galeria: { eyebrow: 'Galeria', titulo: 'Galeria', texto: '' },
       faq: { eyebrow: 'Dúvidas', titulo: 'Perguntas frequentes', texto: '' },
-      contato: { eyebrow: 'Contato', titulo: 'Fale com a gente' }
+      contato: { eyebrow: 'Contato', titulo: 'Fale com a gente' },
+      cardapio: { eyebrow: 'Cardápio', titulo: 'Faça o seu pedido', texto: 'Escolha os produtos, monte do seu jeito e envie o pedido pelo WhatsApp.' }
     }[k] || {};
     var r = {};
     Object.keys(padrao).concat(Object.keys(s)).forEach(function (c) { r[c] = s[c] != null ? s[c] : padrao[c]; });
@@ -97,6 +100,23 @@
     return l.map(function (i) {
       return '<li><span class="ii">' + ic(i[0]) + '</span><span>' + T('fixos.' + i[1], X[i[1]], 'small') + T(i[2], d[i[2]], 'b') + '</span></li>';
     }).join('');
+  }
+
+  /* Seção "Cardápio" (combo site + cardápio). d.cardapio:
+     { reservado: true } = só o espaço (etapa 1, no simulador de site)
+     { montar: true }    = o cardápio de verdade é montado em #cardapio-app */
+  function temCardapio(d) { return !!(d.cardapio && (d.cardapio.reservado || d.cardapio.montar)); }
+  function btPedido(d, cls) {
+    return '<a class="bt bt-cor ' + (cls || '') + '" href="#cardapio">' + ic('bag') + T('fixos.fazerPedido', fixos(d).fazerPedido) + '</a>';
+  }
+  function secaoCardapio(d, centro) {
+    var sc = secao(d, 'cardapio');
+    var cabeca = centro === 'direto'
+      ? '<div class="cab-direto">' + T('secoes.cardapio.titulo', sc.titulo, 'h2') + (sc.texto ? T('secoes.cardapio.texto', sc.texto, 'p') : '') + '</div>'
+      : cab(sc.eyebrow, esc(sc.titulo), sc.texto, true, 'secoes.cardapio');
+    var miolo = d.cardapio.montar ? '<div class="cardapio-app" id="cardapio-app"></div>'
+      : '<div class="wrap"><div class="cardapio-reservado">' + ic('bag') + '<b>Aqui vai o seu cardápio</b><span>Você monta na etapa 2, depois do site. Ele aparece nesta seção, com carrinho e pedido pelo WhatsApp.</span></div></div>';
+    return '<section class="sec cardapio-sec" id="cardapio"><div class="wrap">' + cabeca + '</div>' + miolo + '</section>';
   }
 
   function hrefAcao(a) {
@@ -130,6 +150,8 @@
       sGal = secao(d, 'galeria'), sFaq = secao(d, 'faq'), sCont = secao(d, 'contato');
     var X = fixos(d);
     var links = [['sobre', 'menuSobre'], ['servicos', 'menuServicos'], ['processo', 'menuProcesso'], ['depoimentos', 'menuDepo'], ['contato', 'menuContato']];
+    var comCard = temCardapio(d);
+    if (comCard) links.splice(2, 0, ['cardapio', 'menuCardapio']);
     var menu = links.map(function (l) { return '<a href="#' + l[0] + '"' + E('fixos.' + l[1]) + '>' + esc(X[l[1]]) + '</a>'; }).join('');
     var btAcao = function (cls) { return '<a class="bt bt-cor ' + (cls || '') + '" href="' + hrefAcao(a) + '">' + ic(a.icone) + T('acao.botao', a.botao) + '</a>'; };
     var logo = '<a class="logo" href="#topo"><span class="logo-ic">' + ic(d.iconeNicho) + '</span><span class="logo-tx"' + E('negocio') + '>' + esc(d.negocio) + '</span></a>';
@@ -187,14 +209,14 @@
       /* CABEÇALHO */
       '<header class="hd" id="hd"><div class="wrap hd-in">' + logo +
         '<nav class="menu" aria-label="Menu">' + menu + '</nav>' +
-        btAcao('bt-sm hd-cta') +
+        (comCard ? btPedido(d, 'bt-sm hd-cta') : btAcao('bt-sm hd-cta')) +
         '<button class="burger" type="button" aria-label="Abrir menu" aria-expanded="false">' + ic('menu') + '</button>' +
       '</div></header>' +
       '<div class="pm-fundo" data-fechar></div>' +
       '<aside class="pm" aria-label="Menu">' +
         '<div class="pm-top">' + logo + '<button class="pm-x" type="button" aria-label="Fechar menu" data-fechar>' + ic('x') + '</button></div>' +
         '<nav class="pm-nav">' + links.map(function (l, i) { return '<a href="#' + l[0] + '"><span>0' + (i + 1) + '</span>' + T('fixos.' + l[1], X[l[1]]) + '</a>'; }).join('') + '</nav>' +
-        btAcao('bt-lg pm-cta') +
+        (comCard ? btPedido(d, 'bt-lg pm-cta') : btAcao('bt-lg pm-cta')) +
         '<ul class="pm-info"><li>' + ic('whatsapp') + T('whats', d.whats) + '</li><li>' + ic('clock') + T('horario', d.horario) + '</li></ul>' +
       '</aside>' +
 
@@ -204,7 +226,9 @@
           '<p class="eyebrow"><span class="traco"></span>' + T('rotuloTopo', d.rotuloTopo) + '</p>' +
           '<h1' + classeTam(d.titulo, 12, 15) + E('titulo') + '>' + tituloRico(d.titulo, d.visual.tituloItalico) + '</h1>' +
           '<p class="lead"' + E('subtitulo') + '>' + esc(d.subtitulo) + '</p>' +
-          '<div class="ctas">' + btAcao('bt-lg') + '<a class="bt bt-line bt-lg" href="#servicos">' + T('fixos.conheca', X.conheca) + '</a></div>' +
+          '<div class="ctas">' + (comCard
+            ? btPedido(d, 'bt-lg') + '<a class="bt bt-line bt-lg" href="' + hrefAcao(a) + '">' + ic(a.icone) + T('acao.botao', a.botao) + '</a>'
+            : btAcao('bt-lg') + '<a class="bt bt-line bt-lg" href="#servicos">' + T('fixos.conheca', X.conheca) + '</a>') + '</div>' +
         '</div>' +
         '<div class="hero-img rv" style="--i:1">' + foto('ph-hero', F.hero, true) +
           '<div class="hero-card"><span class="ic-box">' + ic('clock') + '</span><span>' + T('fixos.rotHorario', X.rotHorario, 'small') + T('horario', d.horario, 'b') + '</span></div>' +
@@ -226,6 +250,9 @@
         cab(sServ.eyebrow, esc(sServ.titulo), sServ.texto, true, 'secoes.servicos') +
         '<div class="cards">' + servs + '</div>' +
       '</div></section>' +
+
+      /* CARDÁPIO (combo) */
+      (comCard ? secaoCardapio(d) : '') +
 
       /* COMO FUNCIONA */
       '<section class="sec processo" id="processo"><div class="wrap">' +
@@ -302,11 +329,14 @@
     var gal = '';
     for (var g = 0; g < 4; g++) gal += foto('ph-g' + g, item(F.galeria, g));
     var dest = d.destaques.map(function (t, i) { return '<li>' + ic('check') + T('destaques.' + i, t) + '</li>'; }).join('');
+    var comCard = temCardapio(d);
 
     return '' +
       '<header class="hd"><div class="wrap hd-in">' +
         '<a class="logo" href="#topo"' + E('negocio') + '>' + esc(d.negocio) + '</a>' +
-        '<a class="bt bt-cor bt-sm" href="#acao">' + ic('whatsapp') + T('fixos.waBtn', X.waBtn) + '</a>' +
+        (comCard
+          ? '<nav class="hd-nav"><a class="hd-link" href="#cardapio"' + E('fixos.menuCardapio') + '>' + esc(X.menuCardapio) + '</a>' + btPedido(d, 'bt-sm') + '</nav>'
+          : '<a class="bt bt-cor bt-sm" href="#acao">' + ic('whatsapp') + T('fixos.waBtn', X.waBtn) + '</a>') +
       '</div></header>' +
 
       '<section class="hero" id="topo"><div class="wrap hero-in">' +
@@ -314,8 +344,10 @@
           '<p class="tag">' + ic(d.iconeNicho) + T('rotuloTopo', d.rotuloTopo) + '</p>' +
           '<h1' + classeTam(d.titulo, 12, 15) + E('titulo') + '>' + esc(d.titulo) + '</h1>' +
           '<p class="lead"' + E('subtitulo') + '>' + esc(d.subtitulo) + '</p>' +
-          '<div class="ctas"><a class="bt bt-cor bt-xl" href="' + hrefAcao(a) + '">' + ic(a.icone) + T('acao.botao', a.botao) + '</a>' +
-          (ehWhats ? '' : '<a class="bt bt-line bt-xl" href="#acao">' + ic('whatsapp') + T('fixos.waBtn', X.waBtn) + '</a>') + '</div>' +
+          '<div class="ctas">' + (comCard
+            ? btPedido(d, 'bt-xl') + '<a class="bt bt-line bt-xl" href="' + hrefAcao(a) + '">' + ic(a.icone) + T('acao.botao', a.botao) + '</a>'
+            : '<a class="bt bt-cor bt-xl" href="' + hrefAcao(a) + '">' + ic(a.icone) + T('acao.botao', a.botao) + '</a>' +
+              (ehWhats ? '' : '<a class="bt bt-line bt-xl" href="#acao">' + ic('whatsapp') + T('fixos.waBtn', X.waBtn) + '</a>')) + '</div>' +
           '<ul class="mini"><li>' + ic('clock') + T('horario', d.horario) + '</li><li>' + ic('pin') + T('endereco', d.endereco) + '</li></ul>' +
         '</div>' +
         '<div class="hero-img">' + foto('ph-hero', F.hero, true) + '</div>' +
@@ -325,6 +357,7 @@
         T('secoes.servicos.curto', secao(d, 'servicos').curto, 'h2') +
         '<div class="lista">' + servs + '</div>' +
       '</div></section>' +
+      (comCard ? secaoCardapio(d, 'direto') : '') +
 
       '<section class="sec sobre" id="sobre"><div class="wrap"><div class="sobre-box">' +
         T('secoes.sobre.titulo', secao(d, 'sobre').titulo, 'h2') + '<p class="tx"' + E('sobre') + '>' + esc(d.sobre) + '</p>' +
@@ -444,7 +477,19 @@
   }
   window.addEventListener('scroll', cabecalho, { passive: true });
 
-  var raiz, ultimaAssinatura = '', toastT, editando = false;
+  var raiz, ultimaAssinatura = '', toastT, editando = false, dadosAtuais = null;
+  /* Site publicado (exportado): os botões levam ao WhatsApp e ao Instagram de verdade */
+  function linkWhats(d) { var n = String(d.whats || '').replace(/\D/g, ''); return n.length >= 10 ? 'https://wa.me/' + (n.length <= 11 ? '55' : '') + n : ''; }
+  function publicar(d) {
+    var wa = linkWhats(d), ig = String(d.insta || '').replace(/^@+/, '').trim();
+    Array.prototype.forEach.call(raiz.querySelectorAll('a'), function (a) {
+      if (a.closest('.gcd')) return;
+      var h = a.getAttribute('href') || '', rot = a.getAttribute('aria-label') || '';
+      if (rot === 'Facebook') { a.parentNode.removeChild(a); return; }
+      if (rot === 'Instagram') { if (ig) { a.href = 'https://instagram.com/' + encodeURIComponent(ig); a.target = '_blank'; a.rel = 'noopener'; } else a.parentNode.removeChild(a); return; }
+      if (h === '#acao' && wa) { a.href = wa; a.target = '_blank'; a.rel = 'noopener'; }
+    });
+  }
   var modoTexto = (function () { var x = document.createElement('div'); try { x.contentEditable = 'plaintext-only'; } catch (e) {} return x.contentEditable === 'plaintext-only' ? 'plaintext-only' : 'true'; })();
   function aplicarEdicao() {
     if (!raiz) return;
@@ -491,7 +536,14 @@
       var abertas = mudou ? [] : Array.prototype.map.call(raiz.querySelectorAll('details[open]'), function (x) { return x.dataset.i; });
       if (mudou) { revelados = {}; menuAberto = false; }
       raiz.className = 'site m-' + d.layout + ' n-' + d.nichoId + (d.visual.escuro ? ' escuro' : '');
+      /* o cardápio montado dentro do site (combo) é preservado entre desenhos */
+      var cardApp = raiz.querySelector('#cardapio-app');
+      if (cardApp && cardApp.parentNode) cardApp.parentNode.removeChild(cardApp);
       raiz.innerHTML = layout(d);
+      var vaga = raiz.querySelector('#cardapio-app');
+      if (vaga && cardApp) vaga.parentNode.replaceChild(cardApp, vaga);
+      dadosAtuais = d;
+      if (d.publicado) publicar(d);
       abertas.forEach(function (i) { var x = raiz.querySelector('details[data-i="' + i + '"]'); if (x) x.open = true; });
       if (menuAberto) abrirMenu(true);
       if (mudou) {
@@ -502,6 +554,7 @@
       prepararRevelar();
       cabecalho();
       aplicarEdicao();
+      if (typeof window.SIM.aoDesenhar === 'function') window.SIM.aoDesenhar(raiz, d);
     },
     /* Liga/desliga a edição direta dos textos */
     editar: function (on) {
@@ -528,13 +581,16 @@
     if (editando && alvo.closest('[data-ed]')) { e.preventDefault(); return; }
     if (alvo.closest('.burger')) { abrirMenu(!menuAberto); return; }
     if (alvo.closest('[data-fechar]')) { abrirMenu(false); return; }
+    if (alvo.closest('.gcd')) return;
     var a = alvo.closest('a');
     if (!a) return;
+    var href0 = a.getAttribute('href') || '';
+    if (dadosAtuais && dadosAtuais.publicado && href0.charAt(0) !== '#') { if (menuAberto) abrirMenu(false); return; }
     e.preventDefault();
     if (menuAberto) abrirMenu(false);
     var h = a.getAttribute('href') || '';
     if (h.charAt(0) === '#' && h.length > 1 && h !== '#acao') { window.SIM.irPara(h.slice(1)); return; }
-    avisar('No site pronto, este botão leva o cliente direto para o seu WhatsApp ou agenda.');
+    if (!dadosAtuais || !dadosAtuais.publicado) avisar('No site pronto, este botão leva o cliente direto para o seu WhatsApp ou agenda.');
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && menuAberto) abrirMenu(false); });
 })();

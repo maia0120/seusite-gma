@@ -14,9 +14,13 @@ simulador-site/
 ├── preview.html        ← página carregada dentro do iframe da prévia
 ├── css/
 │   ├── app.css         ← visual do simulador (identidade GMA: #121316 + amarelo)
+│   ├── gma-projeto.css ← escolha, formulários e revisão (igual no seucardapio-gma)
 │   └── modelos.css     ← visual dos modelos de site (cada nicho com o seu)
 ├── js/
 │   ├── nichos.js       ← ★ CONFIGURAÇÃO: nichos, textos, dicas, cores, modelos
+│   ├── precos.js       ← ★ PREÇOS: modelos e montagem pela GMA ("Gabriel faz")
+│   ├── gma-projeto.js  ← ★ COMUM aos dois simuladores: endereços, combo, formulários, revisão
+│   ├── site-dados.js   ← dados do site (link, prévia, preço); também usado pelo cardápio
 │   ├── modelos.js      ← desenho (HTML) de cada layout de modelo
 │   ├── icones.js       ← ícones SVG
 │   └── app.js          ← lógica: etapas, salvar, link, envio pelo WhatsApp
@@ -120,7 +124,7 @@ Exemplos:
 - **Modelo Institucional:** site completo, nesta ordem: cabeçalho fixo (transparente no topo, sólido ao rolar, menu lateral no celular), topo com 2 botões e faixa de confiança, sobre com diferenciais, serviços em cartões, como funciona, números, depoimentos de exemplo, galeria em mosaico, perguntas frequentes (abre/fecha), chamada final, contato com área para o mapa, rodapé completo e botão flutuante de WhatsApp. Os blocos aparecem suavemente ao rolar (desligado para quem ativa "reduzir movimento" no aparelho).
 - **Fotos ilustrativas:** cada nicho tem as suas fotos em `assets/fotos/ID/` (topo, sobre, 3 serviços e 6 da galeria), definidas em `fotos` no `js/nichos.js`. Para trocar uma foto, substitua o arquivo `.webp` (mesmo nome) ou mude o caminho. Todas mostram o selo "Foto ilustrativa", e as que ficam fora do topo carregam só quando aparecem na tela (lazy loading). Se um arquivo faltar, aparece o bloco vazio. A origem de cada foto está em `CREDITOS.md`.
 - **Segmentos:** a tela de segmentos tem busca ("Digite o seu ramo") e agrupa os nichos pelas `categorias` do `js/nichos.js`. A opção "Meu segmento não está aqui" (nicho `outro`) pede "Qual é o seu ramo?", e a resposta aparece na prévia, no link e na mensagem. Também funciona por link: `?nicho=outro&ramo=Floricultura`.
-- **Preços:** cada modelo tem `precoBase` em `js/nichos.js` (Institucional 300, Direto 200). Esse valor aparece no selo "A partir de R$ ..." da etapa Modelo, no aviso da etapa Finalizar (texto em `avisoValor`, com `{modelo}` e `{preco}` trocados automaticamente) e na mensagem do WhatsApp.
+- **Preços:** ficam em `js/precos.js`: o preço de cada modelo (Institucional 300, Direto 200) e `montagemGMA`, o valor somado quando a pessoa escolhe "Quero que o Gabriel faça do zero". O preço do modelo aparece no selo "A partir de R$ ..." da etapa Modelo, no aviso da etapa Finalizar (texto em `avisoValor`, com `{modelo}` e `{preco}` trocados automaticamente) e na mensagem do WhatsApp.
 - **Avisos:** os textos dos avisos ficam no `js/nichos.js`: `avisoValor` (preço base por modelo), `avisoEdicao` (o que muda ou não o preço, nas etapas Modelo e Finalizar), `avisoEdicaoResumo` (versão curta na mensagem do WhatsApp) e `avisoFotos` (rodapé da prévia).
 - **Envio:** o botão "Enviar para o Gabriel" abre `wa.me/5511993828372` com a mensagem no mesmo formato do briefing do site principal, mais o link da prévia. O número fica em `js/nichos.js` (`whatsapp`).
 
@@ -161,3 +165,33 @@ Na prévia há o botão **Editar textos** (e, na etapa Textos, **Editar textos n
 - Cada texto dos modelos tem um caminho em `data-ed` (ex.: `pagina.perguntas.2.resposta`, `secoes.faq.titulo`, `fixos.direitos`). Os textos fixos (menu, botões, rótulos, rodapé) têm o padrão em `FIXOS`, no `js/modelos.js`.
 - Nome, título, subtítulo, sobre, serviços e contatos editados no site atualizam os campos do formulário.
 - Os demais ficam em `textos` no rascunho, vão no link da prévia e aparecem listados na mensagem do WhatsApp. Trocar de segmento volta esses textos ao exemplo do novo segmento.
+
+---
+
+## "Eu monto" ou "Quero que o Gabriel faça do zero"
+
+A tela inicial pergunta como a pessoa quer o site:
+
+- **Eu monto do meu jeito:** o simulador de sempre, com o preço do modelo.
+- **Quero que o Gabriel faça do zero:** sem simulador. Abre um formulário curto (nome do negócio, ramo, cidade, WhatsApp, Instagram, principais serviços, estilo, cores, logo e fotos, site de referência e observações) e o preço fica **modelo + montagem pela GMA** (`montagemGMA` em `js/precos.js`; se a pessoa deixar o Gabriel escolher o estilo, vale o modelo mais barato). A tela mostra a diferença de preço e o texto do que está incluso (revisão inclusa; coisas novas são orçadas antes).
+
+Os dois caminhos terminam numa **revisão** (serviço, caminho, preço, total e o lembrete "Revisão inclusa...") e numa mensagem para o WhatsApp do Gabriel que termina com "Mande suas fotos e sua logo aqui na conversa". O formulário fica salvo no aparelho (`gma-simulador-v1-form`).
+
+## Combo site + cardápio
+
+Entrada: **`https://seusite-gma.vercel.app/?combo=cardapio`** (a barra amarela mostra "Etapa 1 de 2: seu site").
+
+- **Site "Eu monto":** a etapa Contato passa a pedir o WhatsApp (obrigatório, é ele que recebe os pedidos) e os **horários por dia** (os mesmos do cardápio). A prévia já mostra a seção "Cardápio" reservada e o item "Cardápio" no menu. O botão final vira **"Continuar para o cardápio"** e abre o simulador de cardápio com `?site=<link da prévia do site>`.
+- **Site "Gabriel faz":** o formulário pede também endereço, horários e logo/fotos (dados que servem para os dois) e pergunta como a pessoa quer o cardápio:
+  - "Eu monto no simulador de cardápio" → **"Continuar para o cardápio"** abre `?site=<link com as respostas>`;
+  - "Quero que o Gabriel faça também" → abre o **formulário único** no simulador de cardápio (`?combo=gabriel`), já com o que ela digitou.
+- O rascunho do combo é separado do rascunho normal (`gma-simulador-v1-combo`), então um não apaga o outro.
+- A revisão, o desconto do combo e o envio (uma mensagem só, com o link do projeto completo) acontecem no simulador de cardápio.
+
+**Seção "Cardápio" nos modelos (`js/modelos.js`):** com `d.cardapio` preenchido, os dois modelos ganham a seção `#cardapio` logo depois dos serviços, o item "Cardápio" no menu e o botão principal do topo vira **"Fazer pedido"** (leva à seção). `{ reservado: true }` mostra só o espaço; `{ montar: true }` deixa `#cardapio-app` pronto para o componente do cardápio, que é preservado quando o site é redesenhado. Com `d.publicado` (site exportado), os botões de contato levam ao WhatsApp e ao Instagram de verdade.
+
+**Arquivos lidos pelo simulador de cardápio:** `js/nichos.js`, `js/precos.js`, `js/site-dados.js`, `css/modelos.css`, `js/icones.js` e `js/modelos.js` são carregados pelo seucardapio-gma direto deste endereço. Por isso o `vercel.json` e o `_headers` liberam essas pastas para outros sites (CORS). Ao mudar esses arquivos, o combo já usa a versão nova.
+
+**`js/gma-projeto.js` e `css/gma-projeto.css` são iguais nos dois projetos.** Eles guardam os endereços (`CONFIG.enderecos`; no computador, `localhost:4173` e `localhost:4174`), o número do WhatsApp, os textos dos caminhos, os formulários, a revisão e a mensagem. Ao mudar um deles, copie para o outro projeto (o teste do combo confere).
+
+**Testar o combo:** com os dois simuladores rodando (`npm run dev` aqui, na porta 4173, e no seucardapio-gma, na 4174), rode `npm run test:combo` no seucardapio-gma. Ele percorre todos os caminhos (só site, só cardápio, combo com os 4 caminhos) no computador e no celular, abre o link enviado e testa o site exportado.

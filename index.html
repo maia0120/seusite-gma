@@ -12,7 +12,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..800&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=1797176687">
+<link rel="stylesheet" href="css/app.css?v=1797300000">
+<link rel="stylesheet" href="css/gma-projeto.css?v=1797300000">
 </head>
 <body>
 
@@ -31,6 +32,14 @@
   </div>
 </div>
 
+<!-- Combo site + cardápio (?combo=cardapio) -->
+<div class="gp-combo" id="comboBar" hidden>
+  <div class="gp-combo-in">
+    <p><b>Etapa 1 de 2: seu site</b> <span>Depois vem o cardápio, que entra como uma seção do site.</span></p>
+    <div class="gp-combo-passos" aria-hidden="true"><i class="on"></i><i></i></div>
+  </div>
+</div>
+
 <div class="app" id="app">
   <!-- ===================== FORMULÁRIO ===================== -->
   <section class="painel" id="painel" aria-label="Formulário">
@@ -45,11 +54,43 @@
         <li><span>2</span>Sem cadastro e sem compromisso</li>
         <li><span>3</span>Fica salvo neste aparelho</li>
       </ul>
+      <h2 class="gp-pergunta-tit" id="caminhosTit">Como você quer o seu site?</h2>
+      <div id="caminhos"></div>
       <div class="intro-acoes">
-        <button class="btn btn-accent btn-lg" type="button" id="btnComecar"></button>
         <button class="lnk" type="button" id="btnRecomecar" hidden>Começar do zero</button>
       </div>
       <p class="saved" id="introSalvo"></p>
+    </div>
+
+    <!-- "Quero que o Gabriel faça do zero": formulário básico -->
+    <div class="gp-form" id="formGab" hidden>
+      <button class="lnk gp-voltar" type="button" id="btnFormVoltar"></button>
+      <p class="kick">Site feito pelo Gabriel</p>
+      <h1 class="gp-form-tit">Me conte o <em>essencial.</em></h1>
+      <p class="lead" id="formLead"></p>
+      <div class="gp-pergunta" id="qCardCaminho" hidden>
+        <span class="lbl">E o cardápio, como você quer?</span>
+        <span class="hint">O cardápio entra como uma seção do seu site.</span>
+        <div class="chips" id="listaCardCaminho">
+          <input type="radio" name="cardCaminho" id="cc-monto" value="monto"><label for="cc-monto">Eu monto no simulador de cardápio</label>
+          <input type="radio" name="cardCaminho" id="cc-gabriel" value="gabriel"><label for="cc-gabriel">Quero que o Gabriel faça também</label>
+        </div>
+        <div class="gp-unico" id="boxUnico" hidden>
+          <p>Então vamos fazer <b>um formulário só</b>, com o site e o cardápio juntos: os dados do negócio você responde uma vez.</p>
+          <a class="btn btn-accent" id="lnkUnico" href="#">Abrir o formulário único</a>
+        </div>
+      </div>
+      <form id="fg" novalidate autocomplete="on">
+        <div id="fgCampos"></div>
+        <div id="fgRevisao"></div>
+        <div class="faltam" id="fgFaltam" hidden></div>
+        <div class="send">
+          <h2 id="fgSendTit">Tudo certo? Envie para o Gabriel.</h2>
+          <p id="fgSendTx">O WhatsApp vai abrir com as suas respostas organizadas. É só tocar em enviar.</p>
+          <button class="btn" type="submit" id="btnEnviarGab"></button>
+          <small>Fotos e logo você manda depois, na própria conversa.</small>
+        </div>
+      </form>
     </div>
 
     <!-- Assistente em etapas -->
@@ -148,8 +189,9 @@
           <legend class="et-tit">Contato</legend>
           <div class="grid2">
             <div class="q" data-sec="contato">
-              <label class="lbl" for="whats">WhatsApp do negócio</label>
+              <label class="lbl" for="whats">WhatsApp do negócio<span class="req" id="whatsReq" hidden> *</span><span class="hint" id="whatsHint" hidden>No combo, é ele que recebe os pedidos do cardápio.</span></label>
               <input class="field" id="whats" name="whats" type="tel" inputmode="tel" autocomplete="tel" placeholder="(11) 99999-9999" maxlength="16">
+              <p class="err">Preencha um WhatsApp com DDD.</p>
             </div>
             <div class="q" data-sec="contato">
               <label class="lbl" for="insta">Instagram</label>
@@ -160,9 +202,13 @@
             <label class="lbl" for="endereco">Endereço</label>
             <input class="field" id="endereco" name="endereco" autocomplete="street-address" placeholder="Ex.: Rua das Flores, 123 – Centro, Carapicuíba/SP" maxlength="120">
           </div>
-          <div class="q" data-sec="contato">
+          <div class="q" data-sec="contato" id="qHorario">
             <label class="lbl" for="horario">Horário de funcionamento</label>
             <input class="field" id="horario" name="horario" maxlength="90">
+          </div>
+          <div class="q" data-sec="contato" id="qHoras" hidden>
+            <span class="lbl">Horário de funcionamento<span class="hint">Pelo horário de Brasília. O cardápio usa estes horários para mostrar "Aberto agora" ou "Fechado".</span></span>
+            <div id="horasCombo"></div>
           </div>
           <div class="q" data-sec="topo">
             <span class="lbl">O que o cliente deve fazer ao entrar no site?<span class="hint">Essa é a ação principal: vira o botão em destaque.</span></span>
@@ -198,11 +244,13 @@
           <p class="bf-note"><b>Sobre o valor:</b> <span id="avisoValor"></span></p>
           <p class="bf-note"><b>O que muda o preço:</b> <span data-aviso-edicao></span></p>
 
+          <div id="revisaoSite"></div>
+
           <div class="faltam" id="faltam" hidden></div>
 
           <div class="send">
-            <h2>Tudo certo? Envie para o Gabriel.</h2>
-            <p>O WhatsApp vai abrir com as suas respostas já escritas e um link que abre a prévia exatamente como você montou. É só tocar em enviar.</p>
+            <h2 id="sendTit">Tudo certo? Envie para o Gabriel.</h2>
+            <p id="sendTx">O WhatsApp vai abrir com as suas respostas já escritas e um link que abre a prévia exatamente como você montou. É só tocar em enviar.</p>
             <button class="btn" type="submit" id="btnEnviar"></button>
             <small>Fotos e logo você pode mandar depois, na própria conversa.</small>
           </div>
@@ -245,9 +293,12 @@
 <button class="ver-site" type="button" id="btnVerSite"></button>
 <div class="toast" id="toast" role="status"></div>
 
-<script src="vendor/lz-string.min.js?v=1797176687"></script>
-<script src="js/nichos.js?v=1797176687"></script>
-<script src="js/icones.js?v=1797176687"></script>
-<script src="js/app.js?v=1797176687"></script>
+<script src="vendor/lz-string.min.js?v=1797300000"></script>
+<script src="js/nichos.js?v=1797300000"></script>
+<script src="js/precos.js?v=1797300000"></script>
+<script src="js/gma-projeto.js?v=1797300000"></script>
+<script src="js/site-dados.js?v=1797300000"></script>
+<script src="js/icones.js?v=1797300000"></script>
+<script src="js/app.js?v=1797300000"></script>
 </body>
 </html>
