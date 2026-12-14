@@ -177,6 +177,8 @@ A tela inicial pergunta como a pessoa quer o site:
 
 Os dois caminhos terminam numa **revisão** (serviço, caminho, preço, total e o lembrete "Revisão inclusa...") e numa mensagem para o WhatsApp do Gabriel que termina com "Mande suas fotos e sua logo aqui na conversa". O formulário fica salvo no aparelho (`gma-simulador-v1-form`).
 
+**Link direto para o formulário "Gabriel faz":** `?caminho=gabriel` abre o formulário em vez da tela inicial (o parâmetro sai do endereço depois). É o que o site da GMA (bloco "Dois jeitos de começar") usa.
+
 ## Combo site + cardápio
 
 Entrada: **`https://seusite-gma.vercel.app/?combo=cardapio`** (a barra amarela mostra "Etapa 1 de 2: seu site").

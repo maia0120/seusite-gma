@@ -843,6 +843,14 @@
   /* ------------------------------------------------------------------
      INÍCIO
      ------------------------------------------------------------------ */
+  /* ?caminho=gabriel (links do site da GMA): abre direto o formulário "Gabriel faz" */
+  function pedeGabriel() {
+    var q = new URLSearchParams(location.search);
+    if (q.get('caminho') !== 'gabriel') return false;
+    q.delete('caminho');
+    try { history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); } catch (e) {}
+    return true;
+  }
   function iniciar() {
     $('#lnkMarca').href = $('#lnkVoltar').href = CFG.siteGMA;
     $('#btnEnviar').innerHTML = ic('whatsapp') + 'Enviar para o Gabriel';
@@ -901,7 +909,7 @@
     S.etapa = etapaSalva;
     setDisp(disp);
     agendar();
-    if (formSalvo) abrirForm();
+    if (pedeGabriel() || formSalvo) abrirForm();
   }
 
   iniciar();
